@@ -8,10 +8,12 @@ import java.util.Objects;
 /** An item identity plus a count. Equality is by item id only. */
 public final class ItemKey {
 
-    public final String id;
+    public String id;
     public int count;
 
     public ItemKey() {
+        this.id = "";
+        this.count = 1;
     }
 
     public ItemKey(String id, int count) {
