@@ -73,7 +73,7 @@ public final class TreeClient {
     }
 
     public static TreePlanner.Context context() {
-        return new TreePlanner.Context(JeiBridge.get(), get().probe(), Platform.get().config());
+        return new TreePlanner.Context(JeiBridge.get(), get().probe(), Platform.get().config(), get().store.settings());
     }
 
     @Nullable

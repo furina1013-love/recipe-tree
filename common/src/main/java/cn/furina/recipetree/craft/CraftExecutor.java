@@ -45,7 +45,31 @@ public final class CraftExecutor {
         if (node == null || node.target == null || !node.hasRecipe()) {
             return;
         }
-        QUEUE.addLast(new Job(node.target.id, node.target.count, node.recipe, node.targets()));
+        enqueue(node.target.id, node.target.count, node.recipe, node.targets());
+    }
+
+    /** Batch entry point: same item merges into one job, different items form a queue. */
+    public static void enqueue(String itemId, int count, RecipeRef ref, List<String> targets) {
+        if (itemId == null || itemId.isEmpty() || ref == null) {
+            return;
+        }
+        for (Job job : QUEUE) {
+            if (job.itemId().equals(itemId)) {
+                Job merged = new Job(itemId, job.count() + Math.max(1, count), job.ref(), job.targets());
+                QUEUE.remove(job);
+                QUEUE.addFirst(merged);
+                return;
+            }
+        }
+        QUEUE.addLast(new Job(itemId, Math.max(1, count), ref, targets));
+    }
+
+    public static List<Job> snapshot() {
+        return new ArrayList<>(QUEUE);
+    }
+
+    public static void clearQueue() {
+        QUEUE.clear();
     }
 
     public static boolean busy() {

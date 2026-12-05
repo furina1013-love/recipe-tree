@@ -12,8 +12,6 @@ public final class ForgeConfig {
     public static final TreeConfig TREE = new TreeConfig();
     public static final ForgeConfigSpec SPEC;
 
-    private static final ForgeConfigSpec.BooleanValue AUTO_SINGLE;
-    private static final ForgeConfigSpec.BooleanValue IGNORE_AUTO;
     private static final ForgeConfigSpec.ConfigValue<List<? extends String>> IGNORED_TYPES;
     private static final ForgeConfigSpec.IntValue EXTRACT_RANGE;
     private static final ForgeConfigSpec.BooleanValue USE_SIA;
@@ -23,16 +21,11 @@ public final class ForgeConfig {
     private static final ForgeConfigSpec.BooleanValue BUTTON_RECIPE;
     private static final ForgeConfigSpec.BooleanValue BUTTON_BOOKMARK;
     private static final ForgeConfigSpec.BooleanValue PREFER_OWNED;
-    private static final ForgeConfigSpec.BooleanValue MATCH_EQUIVALENT;
     private static final ForgeConfigSpec.IntValue MACHINE_TIMEOUT;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
         builder.comment("配方树玩法设置 / Recipe Tree gameplay settings").push("tree");
-        AUTO_SINGLE = builder.comment("唯一配方自动展开 / Pick the only available recipe for an item automatically.")
-                .define("autoAddSingleRecipe", true);
-        IGNORE_AUTO = builder.comment("忽略自动适配类配方 / Ignore automatically adapted recipe types.")
-                .define("ignoreAutoAdaptedRecipes", true);
         IGNORED_TYPES = builder.comment("永不参与规划的配方类型 id，例如 create:mechanical_crafting / Recipe type ids never used for planning")
                 .defineList("ignoredRecipeTypes", List.of("create:mechanical_crafting"), o -> o instanceof String);
         EXTRACT_RANGE = builder.comment("取材料半径（格）/ Radius for pulling ingredients out of nearby containers")
@@ -51,8 +44,6 @@ public final class ForgeConfig {
                 .define("showBookmarkButton", true);
         PREFER_OWNED = builder.comment("优先使用已拥有的材料 / Prefer ingredient alternatives the player already owns")
                 .define("preferOwnedIngredients", true);
-        MATCH_EQUIVALENT = builder.comment("同标签材料可互换（木板混搭）/ Treat tag alternatives as interchangeable")
-                .define("matchEquivalentIngredients", true);
         MACHINE_TIMEOUT = builder.comment("机器制作等待秒数 / Seconds to wait for a machine job")
                 .defineInRange("machineTimeoutSeconds", 30, 1, 600);
         builder.pop();
@@ -70,8 +61,6 @@ public final class ForgeConfig {
         if (!SPEC.isLoaded()) {
             return;
         }
-        TREE.autoAddSingleRecipe = AUTO_SINGLE.get();
-        TREE.ignoreAutoAdaptedRecipes = IGNORE_AUTO.get();
         TREE.ignoredRecipeTypes.clear();
         for (Object value : IGNORED_TYPES.get()) {
             TREE.ignoredRecipeTypes.add(String.valueOf(value));
@@ -84,7 +73,6 @@ public final class ForgeConfig {
         TREE.showRecipeTreeButton = BUTTON_RECIPE.get();
         TREE.showBookmarkButton = BUTTON_BOOKMARK.get();
         TREE.preferOwnedIngredients = PREFER_OWNED.get();
-        TREE.matchEquivalentIngredients = MATCH_EQUIVALENT.get();
         TREE.machineTimeoutSeconds = MACHINE_TIMEOUT.get();
     }
 }

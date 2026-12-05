@@ -67,8 +67,6 @@ JEI is a required dependency (`side="CLIENT"` in the mod metadata): `15.75.0.244
 
 | Key | Default | Meaning |
 |---|---|---|
-| `autoAddSingleRecipe` | `true` | Auto-pick the only recipe of an item |
-| `ignoreAutoAdaptedRecipes` | `true` | Skip recipe types containing "automatic" |
 | `ignoredRecipeTypes` | `[create:mechanical_crafting]` | Never used for planning |
 | `extractRange` | `10` | Radius for pulling items out of containers |
 | `useSophisticatedItemActions` | `true` | Use 精妙操作 (SIA) restock when installed and range matches |
@@ -78,8 +76,12 @@ JEI is a required dependency (`side="CLIENT"` in the mod metadata): `15.75.0.244
 | `showRecipeTreeButton` | `true` | Recipe-page button |
 | `showBookmarkButton` | `true` | Bookmark-area button |
 | `preferOwnedIngredients` | `true` | Prefer ingredients you already own |
-| `matchEquivalentIngredients` | `true` | Treat tags/ingredient alternatives (all plank types) as interchangeable |
 | `machineTimeoutSeconds` | `30` | Machine job timeout |
+
+## Planning switches
+
+`autoAddSingleRecipe`, `matchEquivalentIngredients` and `ignoreAutoAdaptedRecipes` are toggles in the
+tree screen bottom bar (stored with the trees in `trees.json`), not in the config file.
 
 ## Notes
 

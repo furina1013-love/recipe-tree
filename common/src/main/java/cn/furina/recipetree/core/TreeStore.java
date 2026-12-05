@@ -8,6 +8,7 @@ public final class TreeStore {
 
     public List<CraftTree> trees = new ArrayList<>();
     public String activeId;
+    public TreeSettings settings = new TreeSettings();
 
     public CraftTree active() {
         if (trees.isEmpty()) {
@@ -56,5 +57,12 @@ public final class TreeStore {
 
     public boolean isEmpty() {
         return trees.isEmpty();
+    }
+
+    public TreeSettings settings() {
+        if (settings == null) {
+            settings = new TreeSettings();
+        }
+        return settings;
     }
 }

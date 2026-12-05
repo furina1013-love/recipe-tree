@@ -17,7 +17,7 @@ import java.util.Set;
  */
 public final class TreePlanner {
 
-    public record Context(RecipeQuery query, InventoryProbe inventory, TreeConfig config) {
+    public record Context(RecipeQuery query, InventoryProbe inventory, TreeConfig config, TreeSettings settings) {
     }
 
     private TreePlanner() {
@@ -89,13 +89,13 @@ public final class TreePlanner {
         int usable = 0;
         RecipeRef only = null;
         for (RecipeRef ref : recipes) {
-            if (ctx.config().isRecipeTypeIgnored(ref.typeId)) {
+            if (ctx.config().isRecipeTypeIgnored(ref.typeId, ctx.settings().ignoreAutoAdaptedRecipes)) {
                 continue;
             }
             usable++;
             only = ref;
         }
-        if (usable == 1 && ctx.config().autoAddSingleRecipe) {
+        if (usable == 1 && ctx.settings().autoAddSingleRecipe) {
             node.recipe = only;
             return true;
         }
@@ -104,7 +104,7 @@ public final class TreePlanner {
 
     private static List<String> acceptableFor(IngredientSlot slot, ItemKey chosen, Context ctx) {
         List<String> ids = new ArrayList<>();
-        if (ctx.config().matchEquivalentIngredients) {
+        if (ctx.settings().matchEquivalentIngredients) {
             for (ItemKey option : slot.options) {
                 if (!ids.contains(option.id)) {
                     ids.add(option.id);

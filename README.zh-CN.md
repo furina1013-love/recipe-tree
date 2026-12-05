@@ -62,8 +62,6 @@ JEI 的书签页。支持 **Forge 1.20.1** 与 **NeoForge 1.21.1**。
 
 | 键 | 默认 | 说明 |
 |---|---|---|
-| `autoAddSingleRecipe` | `true` | 唯一配方自动展开 |
-| `ignoreAutoAdaptedRecipes` | `true` | 跳过名字含 automatic 的配方类型 |
 | `ignoredRecipeTypes` | `[create:mechanical_crafting]` | 永不参与规划的配方类型 |
 | `extractRange` | `10` | 取材料半径（也是 SIA 路径使用的半径） |
 | `useSophisticatedItemActions` | `true` | 装了 SIA 时复用它的存储适配器 |
@@ -75,6 +73,11 @@ JEI 的书签页。支持 **Forge 1.20.1** 与 **NeoForge 1.21.1**。
 | `preferOwnedIngredients` | `true` | 优先已拥有的材料 |
 | `matchEquivalentIngredients` | `true` | 同标签材料视为可互换（木板混搭） |
 | `machineTimeoutSeconds` | `30` | 机器等待超时 |
+
+## 规划开关（在配方树界面）
+
+`唯一配方自动展开` / `材料混搭` / `忽略自动配方` 三个开关移到了树界面底部（存在
+`trees.json`），不再在配置文件里。
 
 ## 与「精妙操作」（SIA）的联动
 

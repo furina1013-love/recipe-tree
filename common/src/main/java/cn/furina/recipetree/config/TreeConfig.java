@@ -6,12 +6,6 @@ import java.util.List;
 /** Plain configuration snapshot; each loader fills it from its own config spec. */
 public final class TreeConfig {
 
-    /** Automatically pick the only available recipe for an item. */
-    public boolean autoAddSingleRecipe = true;
-
-    /** Skip recipes that are only "automatic/adapted" variants (Create mechanical crafting etc.). */
-    public boolean ignoreAutoAdaptedRecipes = true;
-
     /** Recipe type ids that are never used when planning a tree. */
     public List<String> ignoredRecipeTypes = new ArrayList<>(List.of("create:mechanical_crafting"));
 
@@ -36,9 +30,6 @@ public final class TreeConfig {
     /** Show the recipe-tree button near the JEI bookmark toggle. */
     public boolean showBookmarkButton = true;
 
-    /** Treat every alternative of a recipe ingredient (tags such as #minecraft:planks) as interchangeable. */
-    public boolean matchEquivalentIngredients = true;
-
     /** Prefer ingredients the player already owns when expanding a node. */
     public boolean preferOwnedIngredients = true;
 
@@ -46,10 +37,14 @@ public final class TreeConfig {
     public int machineTimeoutSeconds = 30;
 
     public boolean isRecipeTypeIgnored(String typeId) {
+        return isRecipeTypeIgnored(typeId, true);
+    }
+
+    public boolean isRecipeTypeIgnored(String typeId, boolean ignoreAutoAdapted) {
         if (typeId == null) {
             return false;
         }
-        if (ignoreAutoAdaptedRecipes && typeId.contains("automatic")) {
+        if (ignoreAutoAdapted && typeId.contains("automatic")) {
             return true;
         }
         for (String ignored : ignoredRecipeTypes) {

@@ -14,5 +14,13 @@
   "recipetree.screen.total": "所需材料总量",
   "recipetree.screen.total.empty": "暂无需要收集的材料",
   "recipetree.screen.materials": "材料",
-  "recipetree.button.confirm": "确定并返回配方树"
+  "recipetree.button.confirm": "确定并返回配方树",
+  "recipetree.screen.batch": "批量",
+  "recipetree.screen.batch.empty": "中键点节点加入队列",
+  "recipetree.screen.batch.clear": "清空队列",
+  "recipetree.switch.auto": "自动展开唯一配方",
+  "recipetree.switch.match": "材料混搭",
+  "recipetree.switch.ignore": "忽略自动配方",
+  "recipetree.switch.on": "开",
+  "recipetree.switch.off": "关"
 }

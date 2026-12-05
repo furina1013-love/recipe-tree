@@ -14,5 +14,13 @@
   "recipetree.screen.total": "Total materials",
   "recipetree.screen.total.empty": "Nothing to gather",
   "recipetree.screen.materials": "Materials",
-  "recipetree.button.confirm": "Confirm and return to the tree"
+  "recipetree.button.confirm": "Confirm and return to the tree",
+  "recipetree.screen.batch": "Batch",
+  "recipetree.screen.batch.empty": "Middle-click a node to queue it",
+  "recipetree.screen.batch.clear": "Clear queue",
+  "recipetree.switch.auto": "Auto single recipe",
+  "recipetree.switch.match": "Mix materials",
+  "recipetree.switch.ignore": "Ignore auto recipes",
+  "recipetree.switch.on": "ON",
+  "recipetree.switch.off": "OFF"
 }
