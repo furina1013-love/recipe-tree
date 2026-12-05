@@ -23,7 +23,13 @@ public final class BookmarkButton {
     }
 
     public static boolean healthy() {
-        return Platform.Holder.ready() && Platform.get().config().showBookmarkButton;
+        return Platform.Holder.ready() && Platform.get().config().showBookmarkButton
+                && Minecraft.getInstance().player != null;
+    }
+
+    /** JEI's own recipe screen already has our buttons; skip the overlay there. */
+    private static boolean skipScreen(Screen screen) {
+        return screen.getClass().getName().equals("mezz.jei.gui.recipes.RecipesGui");
     }
 
     public static boolean isOver(Screen screen, double mouseX, double mouseY) {
@@ -33,7 +39,7 @@ public final class BookmarkButton {
     }
 
     public static void render(GuiGraphics graphics, Screen screen, int mouseX, int mouseY) {
-        if (!healthy()) {
+        if (!healthy() || skipScreen(screen)) {
             return;
         }
         int x = x();
@@ -50,7 +56,7 @@ public final class BookmarkButton {
     }
 
     public static boolean click(Screen screen, double mouseX, double mouseY) {
-        if (!isOver(screen, mouseX, mouseY)) {
+        if (!healthy() || skipScreen(screen) || !isOver(screen, mouseX, mouseY)) {
             return false;
         }
         TreeClient.get().requestOpenActive();
