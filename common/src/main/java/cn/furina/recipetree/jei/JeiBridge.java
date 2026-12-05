@@ -13,12 +13,12 @@ import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.IRecipeLayoutDrawable;
 import mezz.jei.api.gui.ingredient.IRecipeSlotView;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
-import mezz.jei.api.ingredients.IIngredientManager;
+import mezz.jei.api.runtime.IIngredientManager;
 import mezz.jei.api.ingredients.ITypedIngredient;
 import mezz.jei.api.recipe.IFocus;
 import mezz.jei.api.recipe.IFocusFactory;
 import mezz.jei.api.recipe.IFocusGroup;
-import mezz.jei.api.recipe.IRecipeCategoryLookup;
+import mezz.jei.api.recipe.IRecipeCategoriesLookup;
 import mezz.jei.api.recipe.IRecipeLookup;
 import mezz.jei.api.recipe.IRecipeManager;
 import mezz.jei.api.recipe.RecipeIngredientRole;
@@ -104,7 +104,7 @@ public final class JeiBridge implements RecipeQuery {
                 IFocus<ItemStack> focus = focusFactory.createFocus(RecipeIngredientRole.OUTPUT, typed.get());
                 List<IFocus<?>> focuses = List.of(focus);
                 IRecipeManager manager = runtime.getRecipeManager();
-                IRecipeCategoryLookup categories = manager.createRecipeCategoryLookup().limitFocus(focuses);
+                IRecipeCategoriesLookup categories = manager.createRecipeCategoryLookup().limitFocus(focuses);
                 categories.get().forEach(category -> {
                     if (result.size() < MAX_RECIPES_PER_ITEM) {
                         collectFromCategory(manager, category, focuses, result);
