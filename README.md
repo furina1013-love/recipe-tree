@@ -1,5 +1,7 @@
 # Recipe Tree
 
+**English** | [简体中文](README.zh-CN.md)
+
 ![build](https://github.com/furina1013-love/recipe-tree/actions/workflows/build.yml/badge.svg)
 
 Forge 1.20.1 / NeoForge 1.21.1 build artifacts are produced by the included GitHub Actions workflow (.github/workflows/build.yml) and land in dist/ locally after download.

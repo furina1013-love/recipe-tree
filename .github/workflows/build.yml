@@ -1,5 +1,8 @@
 name: build
 
+permissions:
+  contents: write
+
 on:
   push:
   workflow_dispatch:
@@ -33,3 +36,22 @@ jobs:
           name: ${{ matrix.artifact }}
           path: ${{ matrix.project }}/build/libs/*.jar
           if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Collect jars
+        run: |
+          mkdir -p release
+          cp artifacts/recipetree-forge-1.20.1/*.jar release/recipetree-1.20.1-forge.jar
+          cp artifacts/recipetree-neoforge-1.21.1/*.jar release/recipetree-1.21.1-neoforge.jar
+          ls -l release
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: release/*.jar
+          generate_release_notes: true
