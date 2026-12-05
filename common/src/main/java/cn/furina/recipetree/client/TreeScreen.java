@@ -272,6 +272,8 @@ public final class TreeScreen extends Screen {
         x += BUTTON_W + 4;
         drawBarButton(graphics, x, y, Component.translatable("recipetree.screen.batch"), mouseX, mouseY);
         x += BUTTON_W + 4;
+        drawBarButton(graphics, x, y, Component.translatable("recipetree.screen.craft"), mouseX, mouseY);
+        x += BUTTON_W + 4;
         drawBarButton(graphics, x, y, Component.translatable("recipetree.screen.close"), mouseX, mouseY);
         TreeNode current = TreeSelection.node();
         if (current != null && current.target != null) {
@@ -371,6 +373,7 @@ public final class TreeScreen extends Screen {
                 if (tree != null) {
                     JeiBridge.get().bookmark(tree);
                 }
+                onClose();
                 return true;
             }
             if (mouseX >= 120 && mouseX < 120 + BUTTON_W) {
@@ -384,6 +387,10 @@ public final class TreeScreen extends Screen {
                 return true;
             }
             if (mouseX >= 228 && mouseX < 228 + BUTTON_W) {
+                startCrafting();
+                return true;
+            }
+            if (mouseX >= 282 && mouseX < 282 + BUTTON_W) {
                 onClose();
                 return true;
             }
@@ -430,10 +437,37 @@ public final class TreeScreen extends Screen {
             CraftExecutor.enqueue(pos.node);
             return;
         }
-        if (pos.node.target != null && !pos.node.hasRecipe()) {
+        if (pos.node.target != null) {
             TreeClient.get().markReturnToTree();
             JeiBridge.get().showRecipesFor(pos.node.target.id);
         }
+    }
+
+    /** Queue every missing leaf of the tree and return to the world so the player can open a table. */
+    private void startCrafting() {
+        if (tree == null || tree.root == null) {
+            onClose();
+            return;
+        }
+        queueMissing(tree.root, new java.util.HashSet<>());
+        TreeClient.get().save();
+        onClose();
+    }
+
+    private void queueMissing(TreeNode node, java.util.Set<TreeNode> seen) {
+        if (node == null || node.target == null || !seen.add(node)) {
+            return;
+        }
+        for (TreeNode child : node.children) {
+            queueMissing(child, seen);
+        }
+        if (!node.hasRecipe() || node.reusable) {
+            return;
+        }
+        if (TreeClient.get().probe().hasAny(node.targets(), node.target.count)) {
+            return;
+        }
+        CraftExecutor.enqueue(node);
     }
 
     @Override

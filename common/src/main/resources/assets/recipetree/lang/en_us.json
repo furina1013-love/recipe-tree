@@ -22,5 +22,6 @@
   "recipetree.switch.match": "Mix materials",
   "recipetree.switch.ignore": "Ignore auto recipes",
   "recipetree.switch.on": "ON",
-  "recipetree.switch.off": "OFF"
+  "recipetree.switch.off": "OFF",
+  "recipetree.screen.craft": "Craft"
 }

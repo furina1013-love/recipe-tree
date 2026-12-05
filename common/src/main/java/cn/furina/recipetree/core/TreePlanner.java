@@ -45,6 +45,8 @@ public final class TreePlanner {
         }
 
         node.expanded = true;
+        int crafts = Math.max(1, (int) Math.ceil(Math.max(1, node.target.count)
+                / (double) Math.max(1, node.recipe.outputCount)));
         path.add(node.target.id);
         List<TreeNode> previous = new ArrayList<>(node.children);
         List<TreeNode> next = new ArrayList<>();
@@ -59,9 +61,9 @@ public final class TreePlanner {
             }
             TreeNode child = findChild(previous, chosen.id);
             if (child == null) {
-                child = new TreeNode(new ItemKey(chosen.id, slot.count));
+                child = new TreeNode(new ItemKey(chosen.id, slot.count * crafts));
             } else {
-                child.target = new ItemKey(chosen.id, slot.count);
+                child.target = new ItemKey(chosen.id, slot.count * crafts);
             }
             child.reusable = slot.reusable;
             child.depth = depth + 1;
@@ -150,14 +152,12 @@ public final class TreePlanner {
         if (node == null || node.target == null || !seen.add(node)) {
             return;
         }
-        int amount = Math.max(1, node.target.count) * Math.max(1, multiplier);
         if (!node.hasRecipe() || node.reusable) {
-            totals.merge(node.target.id, amount, Integer::sum);
+            totals.merge(node.target.id, Math.max(1, node.target.count) * Math.max(1, multiplier), Integer::sum);
             return;
         }
-        int crafts = Math.max(1, (int) Math.ceil(amount / (double) Math.max(1, node.recipe.outputCount)));
         for (TreeNode child : node.children) {
-            collectTotals(child, crafts, totals, seen);
+            collectTotals(child, 1, totals, seen);
         }
     }
 

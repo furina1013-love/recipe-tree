@@ -133,7 +133,6 @@ public final class CraftExecutor {
             }
             QUEUE.pollFirst();
         }
-        boolean fromQueue = job != null;
         if (job == null && craftingTable) {
             job = nextTreeJob();
         }
@@ -145,9 +144,6 @@ public final class CraftExecutor {
             pendingOutput = job.itemId();
             pendingDeadline = Math.max(20, config.machineTimeoutSeconds * 20);
             cooldown = 8;
-            if (fromQueue) {
-                QUEUE.pollFirst();
-            }
         } else {
             cooldown = 20;
         }
