@@ -1,0 +1,128 @@
+package cn.furina.recipetree.client;
+
+import cn.furina.recipetree.core.CraftTree;
+import cn.furina.recipetree.core.InventoryProbe;
+import cn.furina.recipetree.core.ItemKey;
+import cn.furina.recipetree.core.RecipeRef;
+import cn.furina.recipetree.core.TreeJson;
+import cn.furina.recipetree.core.TreePlanner;
+import cn.furina.recipetree.core.TreeStore;
+import cn.furina.recipetree.core.TreeNode;
+import cn.furina.recipetree.jei.JeiBridge;
+import cn.furina.recipetree.platform.Platform;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.item.ItemStack;
+
+import javax.annotation.Nullable;
+import java.nio.file.Path;
+
+/** Client-side singleton: the trees, the player's inventory probe and deferred screen openings. */
+public final class TreeClient {
+
+    private static final TreeClient INSTANCE = new TreeClient();
+
+    private final TreeStore store = new TreeStore();
+    private Path storageFile;
+    private boolean openRequested;
+
+    private TreeClient() {
+    }
+
+    public static TreeClient get() {
+        return INSTANCE;
+    }
+
+    public void init(Path file) {
+        storageFile = file;
+        TreeStore loaded = TreeJson.load(file);
+        store.trees.clear();
+        store.trees.addAll(loaded.trees);
+        store.activeId = loaded.activeId;
+        if (JeiBridge.available()) {
+            JeiBridge.get().restoreBookmarks(store.trees);
+        }
+    }
+
+    public TreeStore store() {
+        return store;
+    }
+
+    public void save() {
+        if (storageFile != null) {
+            TreeJson.save(storageFile, store);
+        }
+    }
+
+    public InventoryProbe probe() {
+        return itemId -> {
+            var player = Minecraft.getInstance().player;
+            if (player == null) {
+                return 0;
+            }
+            int total = 0;
+            for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+                ItemStack stack = player.getInventory().getItem(i);
+                if (!stack.isEmpty() && Platform.get().itemId(stack.getItem()).equals(itemId)) {
+                    total += stack.getCount();
+                }
+            }
+            return total;
+        };
+    }
+
+    public static TreePlanner.Context context() {
+        return new TreePlanner.Context(JeiBridge.get(), get().probe(), Platform.get().config());
+    }
+
+    @Nullable
+    public CraftTree activeTree() {
+        return store.active();
+    }
+
+    /** Creates a new tree whose root is {@code target}; optionally applies the recipe shown in JEI. */
+    public CraftTree createTree(ItemKey target, @Nullable RecipeRef recipe) {
+        TreeNode root = new TreeNode(new ItemKey(target.id, target.count));
+        if (recipe != null) {
+            root.recipe = recipe;
+        }
+        CraftTree tree = new CraftTree(target.displayName(), root);
+        store.add(tree);
+        if (recipe == null) {
+            TreePlanner.resolveSingle(root, context());
+        }
+        if (root.hasRecipe()) {
+            TreePlanner.expand(root, context());
+        }
+        save();
+        JeiBridge.get().bookmark(tree);
+        return tree;
+    }
+
+    /** Applies a recipe chosen from a JEI page to the node the player is working on. */
+    public void applyRecipeToCurrent(RecipeRef recipe) {
+        TreeNode target = TreeScreen.selectedNode();
+        CraftTree tree = TreeScreen.selectedTree();
+        if (target == null || tree == null) {
+            if (recipe.outputId != null && !recipe.outputId.isEmpty()) {
+                createTree(new ItemKey(recipe.outputId, Math.max(1, recipe.outputCount)), recipe);
+            }
+            return;
+        }
+        target.recipe = recipe;
+        target.children.clear();
+        target.expanded = false;
+        TreePlanner.expand(target, context());
+        save();
+    }
+
+    /** Asks the loader's client tick to (re)open the recipe-tree screen. */
+    public void requestOpenActive() {
+        openRequested = true;
+    }
+
+    public boolean takeOpenRequest() {
+        boolean value = openRequested;
+        openRequested = false;
+        return value;
+    }
+}

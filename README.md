@@ -1,0 +1,84 @@
+# Recipe Tree
+
+NEI-style recipe trees on top of JEI, for **Forge 1.20.1** and **NeoForge 1.21.1**.
+
+Pick an item, press the tree button on its JEI recipe page, and Recipe Tree expands the whole
+crafting chain: every step keeps the recipe you chose, can be re-arranged later, and is stored
+in a bookmark-like page next to JEI's own bookmarks. Several trees can coexist.
+
+## Features
+
+- **Tree button on every JEI recipe page** (added through JEI's own `IRecipeButtonControllerFactory`,
+  so it is laid out by JEI and never collides with buttons added by other mods).
+  - Click: attach the shown recipe to the selected tree node.
+  - Shift-click: start a new tree rooted at the recipe output.
+- **Automatic single-recipe pick** (config `autoAddSingleRecipe`, default on), with recipe types
+  such as `create:mechanical_crafting` ignored by default (`ignoredRecipeTypes`).
+- **NEI-style tree editor**: pan by dragging, colour-coded node states (owned / craftable /
+  missing / unresolved), left-click a node to choose a recipe on JEI's page, right-click to
+  collapse/expand, Shift+right-click to detach a branch.
+- **Bookmark integration**: every tree is registered as a JEI recipe category and added to the
+  bookmark list, so it shows up in JEI's bookmark page like a normal bookmark.
+- **Recipe-tree button near the JEI bookmark area** opens the editor.
+- **Crafting table auto-crafting**: while a crafting table is open, craftable nodes of the active
+  tree are placed and crafted through JEI's transfer handler.
+- **Other machines**: Ctrl+left-click a node to queue it; when you open a machine screen that JEI
+  can transfer into, ingredients are inserted, and the result is quick-moved into your inventory.
+- **Take ingredients**: a second recipe-page button pulls missing ingredients from nearby
+  containers (server-side extraction, radius = `extractRange`). Sneak+left-click on a tree node
+  does the same for that node; Ctrl+left-click also queues crafting.
+
+## Layout
+
+```
+recipe_tree/
+  common/              shared sources (JEI + Minecraft only, no loader classes)
+  forge-1.20.1/        ForgeGradle 6 / Gradle 8.8 / Java 17
+  neoforge-1.21.1/     ModDevGradle 2.0.144 / Gradle 9.2.1 / Java 21
+  art/                 logo and banner
+  docs/                design notes and handover checklist
+```
+
+## Building
+
+The two loaders need different Gradle majors (8.8 vs 9.2.1), so they are two independent
+projects that share `common/src/main/java` through a `srcDir` entry:
+
+```bash
+cd forge-1.20.1   && ./gradlew build     # build/libs/recipetree-0.1.0.jar
+cd neoforge-1.21.1 && ./gradlew build    # build/libs/recipetree-0.1.0.jar
+```
+
+JEI is a required dependency (`side="CLIENT"` in the mod metadata): `15.75.0.244` for 1.20.1 and
+`19.76.1.484` for 1.21.1 are the compile baselines; the declared ranges are `[15.75.0,)` and
+`[19.76.0,)` — these are the first JEI builds that expose the recipe-page button API.
+
+## Config (`config/recipetree-common.toml`)
+
+| Key | Default | Meaning |
+|---|---|---|
+| `autoAddSingleRecipe` | `true` | Auto-pick the only recipe of an item |
+| `ignoreAutoAdaptedRecipes` | `true` | Skip recipe types containing "automatic" |
+| `ignoredRecipeTypes` | `[create:mechanical_crafting]` | Never used for planning |
+| `extractRange` | `8` | Radius for pulling items out of containers |
+| `useSophisticatedItemActions` | `true` | Use 精妙操作 (SIA) restock when installed and range matches |
+| `maxTreeDepth` | `16` | Tree expansion depth limit |
+| `autoCraftAtCraftingTable` | `true` | Auto-craft at crafting tables |
+| `autoMachineCrafting` | `true` | Insert/extract for other machines |
+| `showRecipeTreeButton` | `true` | Recipe-page button |
+| `showBookmarkButton` | `true` | Bookmark-area button |
+| `preferOwnedIngredients` | `true` | Prefer ingredients you already own |
+| `machineTimeoutSeconds` | `30` | Machine job timeout |
+
+## Notes
+
+- Trees are stored client-side in `config/recipetree/trees.json` (per instance, not per world).
+- The mod is client+server: the server half only handles the nearby-container extraction request.
+- `common/` deliberately avoids every loader-specific API; `Platform` is the only bridge.
+- **Sophisticated Item Actions (精妙操作)**: when SIA is installed and `extractRange == 10`
+  (SIA's own reach), restocking is delegated to SIA's `ItemTransferHandler#restockRecipeItems`,
+  so chests, Sophisticated Storage/Backpacks, AE2/RS terminals and Create vaults all work.
+  If `extractRange` differs, our own scanner runs with that exact radius instead, because SIA's
+  range is a compile-time constant and cannot be changed at runtime.''
+
+MIT licensed. See `docs/HANDOFF.md` for what still needs an in-game test pass.

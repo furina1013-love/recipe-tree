@@ -1,0 +1,62 @@
+package cn.furina.recipetree.platform;
+
+import cn.furina.recipetree.config.TreeConfig;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+
+/**
+ * The only loader-specific surface shared code is allowed to touch.
+ * Everything here has an identical implementation cost on Forge 1.20.1 and NeoForge 1.21.1.
+ */
+public interface Platform {
+
+    ResourceLocation id(String namespace, String path);
+
+    ResourceLocation parseId(String value);
+
+    Item item(String id);
+
+    String itemId(Item item);
+
+    ItemStack stack(String itemId, int count);
+
+    boolean isModLoaded(String modid);
+
+    TreeConfig config();
+
+    /** True when the client is connected to a server running this mod (extraction requests work). */
+    boolean hasServerChannel();
+
+    /** Ask the server to pull {@code count} of the given item out of nearby containers. */
+    void requestTakeItems(String itemId, int count);
+
+    /** True when using the stack in a crafting recipe leaves a reusable remainder (tools, buckets...). */
+    boolean hasCraftingRemainder(net.minecraft.world.item.ItemStack stack);
+
+    final class Holder {
+        private static Platform instance;
+
+        private Holder() {
+        }
+
+        public static void set(Platform platform) {
+            instance = platform;
+        }
+
+        public static Platform get() {
+            if (instance == null) {
+                throw new IllegalStateException("Recipe Tree platform not initialised");
+            }
+            return instance;
+        }
+
+        public static boolean ready() {
+            return instance != null;
+        }
+    }
+
+    static Platform get() {
+        return Holder.get();
+    }
+}

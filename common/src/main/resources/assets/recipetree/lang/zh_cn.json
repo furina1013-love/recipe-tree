@@ -1,0 +1,14 @@
+{
+  "recipetree.category.tree": "配方树",
+  "recipetree.button.recipe_tree": "配方树",
+  "recipetree.button.recipe_tree.hint": "左键：把当前配方加到选中节点\nShift+左键：新建一棵配方树",
+  "recipetree.button.take": "从周围容器取出缺少的材料",
+  "recipetree.button.bookmark": "配方树编辑器",
+  "recipetree.screen.title": "配方树",
+  "recipetree.screen.empty": "还没有配方树——在 JEI 配方页按配方树按钮新建",
+  "recipetree.screen.tabs": "点击节点为其选择配方",
+  "recipetree.screen.expand": "全部展开",
+  "recipetree.screen.bookmark": "加入书签",
+  "recipetree.screen.close": "关闭",
+  "recipetree.screen.selected": "已选：%s"
+}

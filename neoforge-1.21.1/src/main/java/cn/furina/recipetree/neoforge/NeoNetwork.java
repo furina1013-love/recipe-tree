@@ -1,0 +1,57 @@
+package cn.furina.recipetree.neoforge;
+
+import cn.furina.recipetree.RecipeTree;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+
+/** Client -> server extraction request (native replacement/interop point for 精妙操作). */
+public final class NeoNetwork {
+
+    private static final ResourceLocation CHANNEL = ResourceLocation.fromNamespaceAndPath(RecipeTree.MODID, "take");
+
+    private NeoNetwork() {
+    }
+
+    public static void register(RegisterPayloadHandlersEvent event) {
+        PayloadRegistrar registrar = event.registrar("1");
+        registrar.playToServer(TakeItemsPayload.TYPE, TakeItemsPayload.STREAM_CODEC, TakeItemsPayload::handle);
+    }
+
+    public static void sendTakeRequest(String itemId, int count) {
+        if (net.minecraft.client.Minecraft.getInstance().getConnection() != null) {
+            PacketDistributor.sendToServer(new TakeItemsPayload(itemId, Math.max(1, count)));
+        }
+    }
+
+    public record TakeItemsPayload(String itemId, int count) implements CustomPacketPayload {
+
+        public static final Type<TakeItemsPayload> TYPE = new Type<>(CHANNEL);
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, TakeItemsPayload> STREAM_CODEC =
+                StreamCodec.composite(
+                        ByteBufCodecs.STRING_UTF8, TakeItemsPayload::itemId,
+                        ByteBufCodecs.VAR_INT, TakeItemsPayload::count,
+                        TakeItemsPayload::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+
+        static void handle(TakeItemsPayload payload, IPayloadContext context) {
+            context.enqueueWork(() -> {
+                if (context.player() instanceof ServerPlayer player) {
+                    ServerExtraction.take(player, payload.itemId, payload.count);
+                }
+            });
+        }
+    }
+}

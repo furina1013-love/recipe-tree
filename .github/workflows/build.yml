@@ -1,0 +1,35 @@
+name: build
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: forge-1.20.1
+            java: '17'
+            artifact: recipetree-forge-1.20.1
+          - project: neoforge-1.21.1
+            java: '21'
+            artifact: recipetree-neoforge-1.21.1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK ${{ matrix.java }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+      - name: Build ${{ matrix.project }}
+        working-directory: ${{ matrix.project }}
+        run: ./gradlew build --no-daemon --stacktrace
+      - name: Upload jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.project }}/build/libs/*.jar
+          if-no-files-found: error

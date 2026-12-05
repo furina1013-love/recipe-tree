@@ -1,0 +1,14 @@
+{
+  "recipetree.category.tree": "Recipe Tree",
+  "recipetree.button.recipe_tree": "Recipe Tree",
+  "recipetree.button.recipe_tree.hint": "Click: attach this recipe to the selected node\nShift-click: start a new tree",
+  "recipetree.button.take": "Take missing ingredients from nearby containers",
+  "recipetree.button.bookmark": "Recipe Tree editor",
+  "recipetree.screen.title": "Recipe Tree",
+  "recipetree.screen.empty": "No tree yet - press the tree button on any JEI recipe page",
+  "recipetree.screen.tabs": "Click a node to choose its recipe",
+  "recipetree.screen.expand": "Expand",
+  "recipetree.screen.bookmark": "Bookmark",
+  "recipetree.screen.close": "Close",
+  "recipetree.screen.selected": "Selected: %s"
+}
