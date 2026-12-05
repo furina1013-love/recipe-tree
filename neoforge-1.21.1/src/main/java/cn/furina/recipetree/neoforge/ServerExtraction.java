@@ -27,7 +27,7 @@ public final class ServerExtraction {
                         break outer;
                     }
                     cursor.set(center.getX() + dx, center.getY() + dy, center.getZ() + dz);
-                    if (!player.level().isLoaded(cursor)) {
+                    if (!player.level().hasChunkAt(cursor)) {
                         continue;
                     }
                     IItemHandler handler = player.level().getCapability(Capabilities.ItemHandler.BLOCK, cursor, null);

@@ -40,7 +40,8 @@ minecraft {
 
 repositories {
     mavenCentral()
-    maven { url = 'https://maven.blamejared.com'; content { includeGroup 'mezz.jei' } }
+    // JEI + its mezz_config dependency both live here; do not filter by group.
+    maven { url = 'https://maven.blamejared.com' }
 }
 
 dependencies {

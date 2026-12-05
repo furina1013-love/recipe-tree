@@ -29,7 +29,7 @@ public final class ServerExtraction {
                         break outer;
                     }
                     cursor.set(center.getX() + dx, center.getY() + dy, center.getZ() + dz);
-                    if (!player.level().isLoaded(cursor)) {
+                    if (!player.level().hasChunkAt(cursor)) {
                         continue;
                     }
                     var blockEntity = player.level().getBlockEntity(cursor);
