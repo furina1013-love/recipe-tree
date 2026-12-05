@@ -76,7 +76,7 @@ public final class TreePlanner {
                 expandRecursive(child, ctx, depth + 1, path);
             }
         }
-        node.children = next;
+        node.children = mergeDuplicates(next);
         path.remove(node.target.id);
     }
 
@@ -115,6 +115,50 @@ public final class TreePlanner {
             ids.add(chosen.id);
         }
         return ids;
+    }
+
+    /** Same ingredient used in several slots of one recipe collapses into a single node. */
+    private static List<TreeNode> mergeDuplicates(List<TreeNode> children) {
+        List<TreeNode> merged = new ArrayList<>();
+        for (TreeNode child : children) {
+            if (child.target == null) {
+                continue;
+            }
+            TreeNode existing = findChild(merged, child.target.id);
+            if (existing == null) {
+                merged.add(child);
+            } else {
+                existing.target.count += child.target.count;
+                for (String id : child.acceptable) {
+                    if (!existing.acceptable.contains(id)) {
+                        existing.acceptable.add(id);
+                    }
+                }
+            }
+        }
+        return merged;
+    }
+
+    /** Flattened "what do I still need" list (item id -> total amount) for the whole tree. */
+    public static java.util.Map<String, Integer> totalMaterials(TreeNode root) {
+        java.util.LinkedHashMap<String, Integer> totals = new java.util.LinkedHashMap<>();
+        collectTotals(root, 1, totals, new java.util.HashSet<>());
+        return totals;
+    }
+
+    private static void collectTotals(TreeNode node, int multiplier, java.util.Map<String, Integer> totals, Set<TreeNode> seen) {
+        if (node == null || node.target == null || !seen.add(node)) {
+            return;
+        }
+        int amount = Math.max(1, node.target.count) * Math.max(1, multiplier);
+        if (!node.hasRecipe() || node.reusable) {
+            totals.merge(node.target.id, amount, Integer::sum);
+            return;
+        }
+        int crafts = Math.max(1, (int) Math.ceil(amount / (double) Math.max(1, node.recipe.outputCount)));
+        for (TreeNode child : node.children) {
+            collectTotals(child, crafts, totals, seen);
+        }
     }
 
     private static TreeNode findChild(List<TreeNode> previous, String id) {

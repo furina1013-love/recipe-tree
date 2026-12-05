@@ -2,7 +2,6 @@ package cn.furina.recipetree.jei;
 
 import cn.furina.recipetree.client.TreeClient;
 import cn.furina.recipetree.client.UiTextures;
-import cn.furina.recipetree.core.ItemKey;
 import cn.furina.recipetree.core.RecipeRef;
 import cn.furina.recipetree.platform.Platform;
 import mezz.jei.api.gui.IRecipeLayoutDrawable;
@@ -13,7 +12,7 @@ import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.minecraft.network.chat.Component;
 
-/** The button shown on a JEI recipe page: click = attach this recipe, shift-click = new tree. */
+/** JEI recipe-page button: attach the shown recipe to the tree (shift = new tree). */
 public final class TreeButtonController<T> implements IIconButtonController {
 
     private final IRecipeLayoutDrawable<T> layout;
@@ -26,31 +25,24 @@ public final class TreeButtonController<T> implements IIconButtonController {
 
     @Override
     public void initState(IButtonState state) {
-        state.setIcon(guiHelper.createDrawable(UiTextures.TREE_BUTTON, 0, 0, 16, 16));
+        state.setIcon(guiHelper.drawableBuilder(UiTextures.ICONS, 0, 0, 16, 16).setTextureSize(48, 16).build());
         state.setVisible(Platform.get().config().showRecipeTreeButton);
         state.setActive(true);
     }
 
     @Override
     public boolean onPress(IJeiUserInput input) {
-        IRecipeCategory<T> category = layout.getRecipeCategory();
-        RecipeRef ref = describe(category);
+        RecipeRef ref = describe();
         if (ref == null) {
             return false;
         }
-        boolean shift = (input.getModifiers() & 0x1) != 0;
-        ItemKey target = new ItemKey(ref.outputId, Math.max(1, ref.outputCount));
-        if (shift || TreeClient.get().activeTree() == null) {
-            TreeClient.get().createTree(target, ref);
-        } else {
-            TreeClient.get().applyRecipeToCurrent(ref);
-        }
-        TreeClient.get().requestOpenActive();
+        TreeClient.get().applyOrCreate(ref, (input.getModifiers() & 0x1) != 0);
         return true;
     }
 
     @SuppressWarnings("unchecked")
-    private RecipeRef describe(IRecipeCategory<T> category) {
+    private RecipeRef describe() {
+        IRecipeCategory<T> category = layout.getRecipeCategory();
         return JeiBridge.get().describe((IRecipeCategory<Object>) (IRecipeCategory<?>) category, layout.getRecipe());
     }
 

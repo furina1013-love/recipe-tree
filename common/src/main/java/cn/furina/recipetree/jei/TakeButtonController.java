@@ -24,7 +24,7 @@ public final class TakeButtonController<T> implements IIconButtonController {
 
     @Override
     public void initState(IButtonState state) {
-        state.setIcon(guiHelper.createDrawable(UiTextures.ICONS, 16, 0, 16, 16));
+        state.setIcon(guiHelper.drawableBuilder(UiTextures.ICONS, 16, 0, 16, 16).setTextureSize(48, 16).build());
         state.setVisible(cn.furina.recipetree.platform.Platform.get().hasServerChannel()
                 || cn.furina.recipetree.compat.SophisticatedItemActionsCompat.loaded());
         state.setActive(true);

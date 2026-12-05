@@ -24,6 +24,7 @@ public final class TreeClient {
     private final TreeStore store = new TreeStore();
     private Path storageFile;
     private boolean openRequested;
+    private boolean returnToTree;
 
     private TreeClient() {
     }
@@ -100,6 +101,35 @@ public final class TreeClient {
     }
 
     /** Applies a recipe chosen from a JEI page to the node the player is working on. */
+    /** True when the player opened JEI from the tree editor, so closing JEI should return there. */
+    public void markReturnToTree() {
+        returnToTree = true;
+    }
+
+    public boolean consumeReturnToTree() {
+        boolean value = returnToTree;
+        returnToTree = false;
+        return value;
+    }
+
+    /** Applies the recipe shown on the JEI page, or starts a new tree when nothing is selected. */
+    public void applyOrCreate(RecipeRef recipe, boolean forceNewTree) {
+        if (recipe == null) {
+            return;
+        }
+        TreeNode selected = TreeSelection.node();
+        CraftTree tree = TreeSelection.tree();
+        boolean compatible = selected != null && selected.target != null
+                && selected.targets().contains(recipe.outputId);
+        if (forceNewTree || tree == null || selected == null || !compatible) {
+            ItemKey target = new ItemKey(recipe.outputId, Math.max(1, recipe.outputCount));
+            createTree(target, recipe);
+        } else {
+            applyRecipeToCurrent(recipe);
+        }
+        requestOpenActive();
+    }
+
     public void applyRecipeToCurrent(RecipeRef recipe) {
         TreeNode target = TreeSelection.node();
         CraftTree tree = TreeSelection.tree();

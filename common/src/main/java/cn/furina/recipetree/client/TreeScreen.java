@@ -4,9 +4,9 @@ import cn.furina.recipetree.core.CraftTree;
 import cn.furina.recipetree.core.NodeStatus;
 import cn.furina.recipetree.core.TreePlanner;
 import cn.furina.recipetree.core.TreeStore;
+import cn.furina.recipetree.core.TreeNode;
 import cn.furina.recipetree.craft.CraftExecutor;
 import cn.furina.recipetree.craft.MaterialRequester;
-import cn.furina.recipetree.core.TreeNode;
 import cn.furina.recipetree.jei.JeiBridge;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -14,13 +14,12 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 import javax.annotation.Nullable;
-import java.util.List;
 
 /** NEI-style tree editor. Recipes are picked on JEI's own pages and attached with the tree button. */
 public final class TreeScreen extends Screen {
 
     private static final int TAB_H = 26;
-    private static final int TAB_W = 92;
+    private static final int TAB_W = 112;
 
     private final CraftTree tree;
     private TreeLayout layout;
@@ -29,6 +28,7 @@ public final class TreeScreen extends Screen {
     private int dragStartX;
     private int dragStartY;
     private boolean dragging;
+    private boolean showMaterials = true;
     private TreeLayout.NodePos hovered;
 
     public TreeScreen(@Nullable CraftTree tree) {
@@ -70,11 +70,11 @@ public final class TreeScreen extends Screen {
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
         graphics.fill(0, 0, width, height, 0xD0101018);
-        drawTabs(graphics, mouseX, mouseY);
+        drawTabs(graphics);
 
         int canvasX = 12;
         int canvasY = TAB_H + 14;
-        int canvasW = width - 24;
+        int canvasW = width - 24 - (showMaterials ? 100 : 0);
         int canvasH = height - canvasY - 30;
         graphics.fill(canvasX, canvasY, canvasX + canvasW, canvasY + canvasH, 0xFF15151C);
         graphics.fill(canvasX, canvasY, canvasX + canvasW, canvasY + 1, 0xFF3C3C4A);
@@ -85,18 +85,21 @@ public final class TreeScreen extends Screen {
 
         if (tree == null || tree.root == null) {
             graphics.drawString(font, Component.translatable("recipetree.screen.empty"),
-                    canvasX + canvasW / 2 - 70, canvasY + canvasH / 2, 0xFF999999, false);
-            drawBottomBar(graphics, mouseX, mouseY);
-            return;
+                    canvasX + 8, canvasY + canvasH / 2, 0xFF999999, false);
+        } else {
+            hovered = layout.hit(mouseX - originX, mouseY - originY);
+            drawEdges(graphics, originX, originY);
+            for (TreeLayout.NodePos pos : layout.nodes) {
+                drawNode(graphics, pos, originX, originY, pos == selectedPos(), pos == hovered);
+            }
+            drawSelectedRecipe(graphics, canvasX, canvasY, canvasW, canvasH);
         }
 
-        hovered = layout.hit(mouseX - originX, mouseY - originY);
-        drawEdges(graphics, originX, originY);
-        for (TreeLayout.NodePos pos : layout.nodes) {
-            drawNode(graphics, pos, originX, originY, pos == selectedPos(), pos == hovered);
+        if (showMaterials) {
+            TreeMaterialsPanel.draw(graphics, font, tree == null ? null : tree.root,
+                    width - 100, canvasY, 88, canvasH);
         }
         drawBottomBar(graphics, mouseX, mouseY);
-        drawSelectedRecipe(graphics);
 
         if (hovered != null && hovered.node.target != null) {
             graphics.renderTooltip(font, hovered.node.target.stack(1), mouseX, mouseY);
@@ -104,7 +107,7 @@ public final class TreeScreen extends Screen {
     }
 
     /** Small preview of the recipe attached to the selected node, straight from JEI. */
-    private void drawSelectedRecipe(GuiGraphics graphics) {
+    private void drawSelectedRecipe(GuiGraphics graphics, int canvasX, int canvasY, int canvasW, int canvasH) {
         TreeNode current = TreeSelection.node();
         if (current == null || !current.hasRecipe() || !JeiBridge.available()) {
             return;
@@ -113,11 +116,11 @@ public final class TreeScreen extends Screen {
         if (resolved == null) {
             return;
         }
-        int w = 24 + resolved.layout.getRecipeSlotsView().getSlotViews().size() * 18;
-        int x = width - Math.min(Math.max(w, 120), 200) - 12;
-        int y = height - 24 - 66;
-        graphics.fill(x, y, x + Math.min(Math.max(w, 120), 200), y + 62, 0xE0181820);
-        graphics.fill(x, y, x + Math.min(Math.max(w, 120), 200), y + 1, 0xFF4A90D9);
+        int w = Math.min(Math.max(120, 24 + resolved.layout.getRecipeSlotsView().getSlotViews().size() * 18), 200);
+        int x = canvasX + canvasW - w - 6;
+        int y = canvasY + canvasH - 68;
+        graphics.fill(x, y, x + w, y + 62, 0xE0181820);
+        graphics.fill(x, y, x + w, y + 1, 0xFF4A90D9);
         resolved.layout.setPosition(x + 4, y + 4);
         resolved.layout.drawRecipe(graphics, x + 4, y + 4);
     }
@@ -132,18 +135,21 @@ public final class TreeScreen extends Screen {
         return null;
     }
 
-    private void drawTabs(GuiGraphics graphics, int mouseX, int mouseY) {
+    private void drawTabs(GuiGraphics graphics) {
         TreeStore store = TreeClient.get().store();
         int x = 8;
         for (CraftTree candidate : store.trees) {
             boolean active = tree != null && candidate.id.equals(tree.id);
-            int color = active ? 0xFF2F5FA8 : 0xFF232330;
-            graphics.fill(x, 6, x + TAB_W, 6 + TAB_H, color);
-            graphics.drawString(font, trim(candidate.name, TAB_W - 10), x + 5, 12, 0xFFFFFFFF, false);
-            graphics.drawString(font, "x", x + TAB_W - 10, 18, 0xFFFF8080, false);
+            graphics.fill(x, 6, x + TAB_W, 6 + TAB_H, active ? 0xFF25324A : 0xFF1C2130);
+            graphics.fill(x, 6, x + TAB_W, 7, candidate.color);
+            graphics.fill(x, 6 + TAB_H - 1, x + TAB_W, 6 + TAB_H, active ? candidate.color : 0xFF3A3A4A);
+            if (candidate.root != null && candidate.root.target != null) {
+                graphics.renderItem(candidate.root.target.stack(1), x + 4, 11);
+            }
+            graphics.drawString(font, trim(candidate.title(), TAB_W - 34), x + 24, 15, 0xFFFFFFFF, false);
+            graphics.drawString(font, "x", x + TAB_W - 10, 15, 0xFFFF8080, false);
             x += TAB_W + 4;
         }
-        graphics.drawString(font, Component.translatable("recipetree.screen.tabs"), 8, 2 + TAB_H + 2, 0xFFAAAAAA, false);
     }
 
     private void drawEdges(GuiGraphics graphics, int originX, int originY) {
@@ -158,7 +164,7 @@ public final class TreeScreen extends Screen {
             int y2 = originY + pos.y;
             int midY = (y1 + y2) / 2;
             graphics.fill(Math.min(x1, x2), y1, Math.max(x1, x2) + 1, y1 + 1, 0xFF5A5A6A);
-            graphics.fill(x2, y1, x2 + 1, y2, 0xFF5A5A6A);
+            graphics.fill(x2, y1, x2 + 1, midY, 0xFF5A5A6A);
             graphics.fill(x2, midY, x2 + 1, y2, 0xFF5A5A6A);
         }
     }
@@ -171,17 +177,28 @@ public final class TreeScreen extends Screen {
         graphics.fill(x, y, x + TreeLayout.NODE, y + TreeLayout.NODE, 0xFF20202A);
         if (pos.node.target != null) {
             graphics.renderItem(pos.node.target.stack(1), x + 2, y + 2);
-            if (pos.node.target.count > 1) {
-                String count = String.valueOf(pos.node.target.count);
-                graphics.drawString(font, count, x + TreeLayout.NODE - font.width(count) - 1, y + TreeLayout.NODE - 9, 0xFFFFFFFF, true);
-            }
+            drawCount(graphics, pos.node.target.count, x, y);
         }
         if (!pos.node.hasRecipe() && !pos.node.reusable) {
+            graphics.fill(x + 13, y + 11, x + 19, y + 17, 0xC0000000);
             graphics.drawString(font, "?", x + 14, y + 11, 0xFFFFCC44, false);
         }
         if (hover) {
             graphics.fill(x, y + TreeLayout.NODE, x + TreeLayout.NODE, y + TreeLayout.NODE + 1, 0xFFFFFFFF);
         }
+    }
+
+    /** Amount badge in the bottom-right corner of a node, like an item stack count. */
+    private void drawCount(GuiGraphics graphics, int count, int x, int y) {
+        if (count <= 1) {
+            return;
+        }
+        String text = String.valueOf(count);
+        int w = font.width(text);
+        int tx = x + TreeLayout.NODE - w;
+        int ty = y + TreeLayout.NODE - 9;
+        graphics.fill(tx - 1, ty - 1, tx + w, ty + 8, 0x90000000);
+        graphics.drawString(font, text, tx, ty, 0xFFFFFFFF, true);
     }
 
     private int statusColor(TreeNode node) {
@@ -202,11 +219,13 @@ public final class TreeScreen extends Screen {
         x += 62;
         drawBarButton(graphics, x, y, Component.translatable("recipetree.screen.bookmark"), mouseX, mouseY);
         x += 62;
+        drawBarButton(graphics, x, y, Component.translatable("recipetree.screen.materials"), mouseX, mouseY);
+        x += 62;
         drawBarButton(graphics, x, y, Component.translatable("recipetree.screen.close"), mouseX, mouseY);
         TreeNode current = TreeSelection.node();
-        if (current != null && current.hasRecipe()) {
-            graphics.drawString(font, Component.translatable("recipetree.screen.selected", current.target == null ? "?" : current.target.displayName()),
-                    12, height - 36, 0xFFB0B0B0, false);
+        if (current != null && current.target != null) {
+            graphics.drawString(font, Component.translatable("recipetree.screen.selected",
+                    current.target.displayName()), 12, height - 36, 0xFFB0B0B0, false);
         }
     }
 
@@ -233,7 +252,7 @@ public final class TreeScreen extends Screen {
         if (clickedTab != null) {
             if (closeTab) {
                 store.remove(clickedTab.id);
-                cn.furina.recipetree.jei.JeiBridge.get().unbookmark(clickedTab);
+                JeiBridge.get().unbookmark(clickedTab);
                 if (TreeSelection.tree() == clickedTab) {
                     TreeSelection.clear();
                 }
@@ -248,7 +267,7 @@ public final class TreeScreen extends Screen {
 
         int canvasX = 12;
         int canvasY = TAB_H + 14;
-        int canvasW = width - 24;
+        int canvasW = width - 24 - (showMaterials ? 100 : 0);
         int canvasH = height - canvasY - 30;
         if (mouseX >= canvasX && mouseX < canvasX + canvasW && mouseY >= canvasY && mouseY < canvasY + canvasH && tree != null) {
             int originX = canvasX + canvasW / 2 - Math.max(layout.width, 1) / 2 + panX;
@@ -282,6 +301,10 @@ public final class TreeScreen extends Screen {
             return true;
         }
         if (mouseX >= 136 && mouseX < 192 && mouseY >= y && mouseY < y + 16) {
+            showMaterials = !showMaterials;
+            return true;
+        }
+        if (mouseX >= 198 && mouseX < 254 && mouseY >= y && mouseY < y + 16) {
             onClose();
             return true;
         }
@@ -315,6 +338,7 @@ public final class TreeScreen extends Screen {
             return;
         }
         if (pos.node.target != null && !pos.node.hasRecipe()) {
+            TreeClient.get().markReturnToTree();
             JeiBridge.get().showRecipesFor(pos.node.target.id);
         }
     }

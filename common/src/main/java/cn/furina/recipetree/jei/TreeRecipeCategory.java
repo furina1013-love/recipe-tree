@@ -34,7 +34,7 @@ public final class TreeRecipeCategory implements IRecipeCategory<TreeRecipeRef> 
     public TreeRecipeCategory(IGuiHelper guiHelper) {
         this.background = guiHelper.createBlankDrawable(160, 96);
         if (icon == null) {
-            icon = guiHelper.createDrawable(UiTextures.ICONS, 0, 0, 16, 16);
+            icon = guiHelper.drawableBuilder(UiTextures.ICONS, 0, 0, 16, 16).setTextureSize(48, 16).build();
         }
     }
 

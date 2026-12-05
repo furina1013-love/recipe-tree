@@ -28,32 +28,32 @@ public final class ForgeConfig {
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
-        builder.comment("Recipe Tree gameplay settings").push("tree");
-        AUTO_SINGLE = builder.comment("Pick the only available recipe for an item automatically.")
+        builder.comment("配方树玩法设置 / Recipe Tree gameplay settings").push("tree");
+        AUTO_SINGLE = builder.comment("唯一配方自动展开 / Pick the only available recipe for an item automatically.")
                 .define("autoAddSingleRecipe", true);
-        IGNORE_AUTO = builder.comment("Ignore automatically adapted recipe types.")
+        IGNORE_AUTO = builder.comment("忽略自动适配类配方 / Ignore automatically adapted recipe types.")
                 .define("ignoreAutoAdaptedRecipes", true);
-        IGNORED_TYPES = builder.comment("Recipe type ids never used for planning, e.g. create:mechanical_crafting")
+        IGNORED_TYPES = builder.comment("永不参与规划的配方类型 id，例如 create:mechanical_crafting / Recipe type ids never used for planning")
                 .defineList("ignoredRecipeTypes", List.of("create:mechanical_crafting"), o -> o instanceof String);
-        EXTRACT_RANGE = builder.comment("Radius (blocks) for pulling ingredients out of nearby containers.")
+        EXTRACT_RANGE = builder.comment("取材料半径（格）/ Radius for pulling ingredients out of nearby containers")
                 .defineInRange("extractRange", 10, 1, 32);
-        USE_SIA = builder.comment("Use Sophisticated Item Actions storage adapters for restocking when installed (works at any extractRange).")
+        USE_SIA = builder.comment("装了精妙操作时复用其存储适配器取材料（任意半径）/ Use SIA storage adapters when installed")
                 .define("useSophisticatedItemActions", true);
-        MAX_DEPTH = builder.comment("Maximum tree depth.")
+        MAX_DEPTH = builder.comment("配方树最大深度 / Maximum tree depth")
                 .defineInRange("maxTreeDepth", 16, 1, 64);
-        AUTO_CRAFT_TABLE = builder.comment("Automatically craft craftable tree nodes while a crafting table is open.")
+        AUTO_CRAFT_TABLE = builder.comment("工作台打开时自动合成可合成的节点 / Auto-craft at open crafting tables")
                 .define("autoCraftAtCraftingTable", true);
-        AUTO_MACHINE = builder.comment("Automatically insert/extract for other machines while their screen is open.")
+        AUTO_MACHINE = builder.comment("其它机器界面打开时自动放料/取结果 / Auto insert and extract for other machines")
                 .define("autoMachineCrafting", true);
-        BUTTON_RECIPE = builder.comment("Show the recipe-tree button on JEI recipe pages.")
+        BUTTON_RECIPE = builder.comment("JEI 配方页显示配方树按钮 / Show the recipe-tree button on JEI recipe pages")
                 .define("showRecipeTreeButton", true);
-        BUTTON_BOOKMARK = builder.comment("Show the recipe-tree button next to the JEI bookmark area.")
+        BUTTON_BOOKMARK = builder.comment("JEI 书签区显示配方树入口 / Show the button near the JEI bookmark area")
                 .define("showBookmarkButton", true);
-        PREFER_OWNED = builder.comment("Prefer ingredient alternatives the player already owns.")
+        PREFER_OWNED = builder.comment("优先使用已拥有的材料 / Prefer ingredient alternatives the player already owns")
                 .define("preferOwnedIngredients", true);
-        MATCH_EQUIVALENT = builder.comment("Treat ingredient alternatives (tags like #minecraft:planks) as interchangeable.")
+        MATCH_EQUIVALENT = builder.comment("同标签材料可互换（木板混搭）/ Treat tag alternatives as interchangeable")
                 .define("matchEquivalentIngredients", true);
-        MACHINE_TIMEOUT = builder.comment("Seconds to wait for a machine job before giving up.")
+        MACHINE_TIMEOUT = builder.comment("机器制作等待秒数 / Seconds to wait for a machine job")
                 .defineInRange("machineTimeoutSeconds", 30, 1, 600);
         builder.pop();
         SPEC = builder.build();

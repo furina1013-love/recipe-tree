@@ -10,5 +10,9 @@
   "recipetree.screen.expand": "全部展开",
   "recipetree.screen.bookmark": "加入书签",
   "recipetree.screen.close": "关闭",
-  "recipetree.screen.selected": "已选：%s"
+  "recipetree.screen.selected": "已选：%s",
+  "recipetree.screen.total": "所需材料总量",
+  "recipetree.screen.total.empty": "暂无需要收集的材料",
+  "recipetree.screen.materials": "材料",
+  "recipetree.button.confirm": "确定并返回配方树"
 }

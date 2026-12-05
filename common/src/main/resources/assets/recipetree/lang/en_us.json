@@ -10,5 +10,9 @@
   "recipetree.screen.expand": "Expand",
   "recipetree.screen.bookmark": "Bookmark",
   "recipetree.screen.close": "Close",
-  "recipetree.screen.selected": "Selected: %s"
+  "recipetree.screen.selected": "Selected: %s",
+  "recipetree.screen.total": "Total materials",
+  "recipetree.screen.total.empty": "Nothing to gather",
+  "recipetree.screen.materials": "Materials",
+  "recipetree.button.confirm": "Confirm and return to the tree"
 }
