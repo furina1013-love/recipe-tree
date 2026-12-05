@@ -1,5 +1,9 @@
 # Recipe Tree
 
+![build](https://github.com/furina1013-love/recipe-tree/actions/workflows/build.yml/badge.svg)
+
+Forge 1.20.1 / NeoForge 1.21.1 build artifacts are produced by the included GitHub Actions workflow (.github/workflows/build.yml) and land in dist/ locally after download.
+
 NEI-style recipe trees on top of JEI, for **Forge 1.20.1** and **NeoForge 1.21.1**.
 
 Pick an item, press the tree button on its JEI recipe page, and Recipe Tree expands the whole
