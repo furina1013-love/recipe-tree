@@ -37,7 +37,7 @@ public final class NeoConfig {
                 .defineList("ignoredRecipeTypes", List.of("create:mechanical_crafting"), o -> o instanceof String);
         EXTRACT_RANGE = builder.comment("Radius (blocks) for pulling ingredients out of nearby containers.")
                 .defineInRange("extractRange", 10, 1, 32);
-        USE_SIA = builder.comment("Use Sophisticated Item Actions (精妙操作, range fixed at 10) for restocking when installed.")
+        USE_SIA = builder.comment("Use Sophisticated Item Actions storage adapters for restocking when installed (works at any extractRange).")
                 .define("useSophisticatedItemActions", true);
         MAX_DEPTH = builder.comment("Maximum tree depth.")
                 .defineInRange("maxTreeDepth", 16, 1, 64);

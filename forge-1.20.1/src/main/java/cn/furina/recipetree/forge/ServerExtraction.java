@@ -18,8 +18,14 @@ public final class ServerExtraction {
     public static void take(ServerPlayer player, String itemId, int count) {
         TreeConfig config = ForgeConfig.TREE;
         int remaining = Math.min(Math.max(1, count), 4096);
-        BlockPos center = player.blockPosition();
         int range = config.extractRange;
+        if (config.useSophisticatedItemActions) {
+            remaining -= cn.furina.recipetree.compat.SiaHandlers.tryExtract(player, itemId, remaining, range);
+        }
+        if (remaining <= 0) {
+            return;
+        }
+        BlockPos center = player.blockPosition();
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
         outer:
         for (int dx = -range; dx <= range; dx++) {

@@ -83,10 +83,10 @@ JEI is a required dependency (`side="CLIENT"` in the mod metadata): `15.75.0.244
 - **Sophisticated Item Actions (精妙操作)**: when SIA is installed and `extractRange == 10`
   (SIA's own reach), restocking is delegated to SIA's `ItemTransferHandler#restockRecipeItems`,
   so chests, Sophisticated Storage/Backpacks, AE2/RS terminals and Create vaults all work.
-  If `extractRange` differs, our own scanner runs with that exact radius instead, because SIA's
-  range (`ItemTransferHandler.INTERACTION_RANGE`) is a compile-time constant that is inlined into
-  its bytecode; changing it would need a Mixin patch on both sides and would break with every SIA
-  update, so it is intentionally not attempted here.
+  For any other radius we call SIA's storage adapter registry directly (range is a parameter), so
+  chests, Sophisticated Storage, AE2/RS terminals and Create vaults work at that distance too.
+  SIA's own reach (INTERACTION_RANGE = 10) is a compile-time constant and is not edited.
+  At extractRange = 10 we use SIA's restock directly (identical behaviour).
 - **Ingredient equivalence** (`matchEquivalentIngredients`): every alternative of a recipe ingredient
   counts as the same material when checking the tree and when the crafting handler places items, so
   e.g. a chest can be crafted from oak + spruce + birch planks. Turning the option off pins each
