@@ -22,11 +22,6 @@ public final class TreeScreen extends Screen {
     private static final int TAB_H = 26;
     private static final int TAB_W = 92;
 
-    @Nullable
-    private static CraftTree selectedTree;
-    @Nullable
-    private static TreeNode selectedNode;
-
     private final CraftTree tree;
     private TreeLayout layout;
     private int panX;
@@ -39,21 +34,27 @@ public final class TreeScreen extends Screen {
     public TreeScreen(@Nullable CraftTree tree) {
         super(Component.translatable("recipetree.screen.title"));
         this.tree = tree;
-        selectedTree = tree;
-        if (tree != null && tree.root != null && selectedNode == null) {
-            selectedNode = tree.root;
+        if (TreeSelection.tree() != tree) {
+            TreeSelection.clear();
+        }
+        if (tree != null && tree.root != null && TreeSelection.node() == null) {
+            TreeSelection.select(tree, tree.root);
         }
         rebuild();
     }
 
     @Nullable
     public static TreeNode selectedNode() {
-        return selectedNode;
+        return TreeSelection.node();
     }
 
     @Nullable
     public static CraftTree selectedTree() {
-        return selectedTree;
+        return TreeSelection.tree();
+    }
+
+    public static void clearSelection() {
+        TreeSelection.clear();
     }
 
     private void rebuild() {
@@ -104,10 +105,11 @@ public final class TreeScreen extends Screen {
 
     /** Small preview of the recipe attached to the selected node, straight from JEI. */
     private void drawSelectedRecipe(GuiGraphics graphics) {
-        if (selectedNode == null || !selectedNode.hasRecipe() || !JeiBridge.available()) {
+        TreeNode current = TreeSelection.node();
+        if (current == null || !current.hasRecipe() || !JeiBridge.available()) {
             return;
         }
-        JeiBridge.Resolved resolved = JeiBridge.get().resolve(selectedNode.recipe);
+        JeiBridge.Resolved resolved = JeiBridge.get().resolve(current.recipe);
         if (resolved == null) {
             return;
         }
@@ -123,7 +125,7 @@ public final class TreeScreen extends Screen {
     @Nullable
     private TreeLayout.NodePos selectedPos() {
         for (TreeLayout.NodePos pos : layout.nodes) {
-            if (pos.node == selectedNode) {
+            if (pos.node == TreeSelection.node()) {
                 return pos;
             }
         }
@@ -201,8 +203,9 @@ public final class TreeScreen extends Screen {
         drawBarButton(graphics, x, y, Component.translatable("recipetree.screen.bookmark"), mouseX, mouseY);
         x += 62;
         drawBarButton(graphics, x, y, Component.translatable("recipetree.screen.close"), mouseX, mouseY);
-        if (selectedNode != null && selectedNode.hasRecipe()) {
-            graphics.drawString(font, Component.translatable("recipetree.screen.selected", selectedNode.target == null ? "?" : selectedNode.target.displayName()),
+        TreeNode current = TreeSelection.node();
+        if (current != null && current.hasRecipe()) {
+            graphics.drawString(font, Component.translatable("recipetree.screen.selected", current.target == null ? "?" : current.target.displayName()),
                     12, height - 36, 0xFFB0B0B0, false);
         }
     }
@@ -230,6 +233,10 @@ public final class TreeScreen extends Screen {
         if (clickedTab != null) {
             if (closeTab) {
                 store.remove(clickedTab.id);
+                cn.furina.recipetree.jei.JeiBridge.get().unbookmark(clickedTab);
+                if (TreeSelection.tree() == clickedTab) {
+                    TreeSelection.clear();
+                }
                 TreeClient.get().save();
                 Minecraft.getInstance().setScreen(new TreeScreen(store.active()));
             } else {
@@ -282,8 +289,7 @@ public final class TreeScreen extends Screen {
     }
 
     private void onNodeClick(TreeLayout.NodePos pos, int button) {
-        selectedNode = pos.node;
-        selectedTree = tree;
+        TreeSelection.select(tree, pos.node);
         if (button == 1) {
             if (Screen.hasShiftDown() && pos.parent != null) {
                 pos.parent.node.children.remove(pos.node);

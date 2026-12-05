@@ -51,7 +51,15 @@ public final class ForgePlatform implements Platform {
 
     @Override
     public boolean hasServerChannel() {
-        return net.minecraft.client.Minecraft.getInstance().getConnection() != null && ForgeNetwork.READY;
+        var connection = net.minecraft.client.Minecraft.getInstance().getConnection();
+        if (connection == null || !ForgeNetwork.READY || ForgeNetwork.channel() == null) {
+            return false;
+        }
+        try {
+            return ForgeNetwork.channel().isRemotePresent(connection.getConnection());
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     @Override

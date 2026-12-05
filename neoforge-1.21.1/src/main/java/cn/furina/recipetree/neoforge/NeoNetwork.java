@@ -25,6 +25,23 @@ public final class NeoNetwork {
         registrar.playToServer(TakeItemsPayload.TYPE, TakeItemsPayload.STREAM_CODEC, TakeItemsPayload::handle);
     }
 
+    public static ResourceLocation channelId() {
+        return CHANNEL;
+    }
+
+    public static boolean serverHasChannel() {
+        var connection = net.minecraft.client.Minecraft.getInstance().getConnection();
+        if (connection == null) {
+            return false;
+        }
+        try {
+            return net.neoforged.neoforge.network.registration.NetworkRegistry.hasChannel(
+                    connection.getConnection(), net.minecraft.network.ConnectionProtocol.PLAY, CHANNEL);
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
     public static void sendTakeRequest(String itemId, int count) {
         if (net.minecraft.client.Minecraft.getInstance().getConnection() != null) {
             PacketDistributor.sendToServer(new TakeItemsPayload(itemId, Math.max(1, count)));

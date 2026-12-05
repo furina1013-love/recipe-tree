@@ -16,7 +16,7 @@ public final class TreeConfig {
     public List<String> ignoredRecipeTypes = new ArrayList<>(List.of("create:mechanical_crafting"));
 
     /** Radius (blocks) used when pulling ingredients out of nearby containers. */
-    public int extractRange = 8;
+    public int extractRange = 10;
 
     /** Prefer Sophisticated Item Actions (精妙操作) for restocking when it is installed. */
     public boolean useSophisticatedItemActions = true;

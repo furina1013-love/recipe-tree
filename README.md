@@ -64,7 +64,7 @@ JEI is a required dependency (`side="CLIENT"` in the mod metadata): `15.75.0.244
 | `autoAddSingleRecipe` | `true` | Auto-pick the only recipe of an item |
 | `ignoreAutoAdaptedRecipes` | `true` | Skip recipe types containing "automatic" |
 | `ignoredRecipeTypes` | `[create:mechanical_crafting]` | Never used for planning |
-| `extractRange` | `8` | Radius for pulling items out of containers |
+| `extractRange` | `10` | Radius for pulling items out of containers |
 | `useSophisticatedItemActions` | `true` | Use 精妙操作 (SIA) restock when installed and range matches |
 | `maxTreeDepth` | `16` | Tree expansion depth limit |
 | `autoCraftAtCraftingTable` | `true` | Auto-craft at crafting tables |

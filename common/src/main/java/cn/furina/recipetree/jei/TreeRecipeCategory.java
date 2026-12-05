@@ -68,7 +68,11 @@ public final class TreeRecipeCategory implements IRecipeCategory<TreeRecipeRef> 
         if (tree == null || tree.root == null || tree.root.target == null) {
             return;
         }
-        builder.addOutputSlot(71, 4).addItemStack(tree.root.target.stack());
+        net.minecraft.world.item.ItemStack stack = tree.root.target.stack();
+        if (stack.isEmpty()) {
+            return;
+        }
+        builder.addOutputSlot(71, 4).addItemStack(stack);
     }
 
     @Override

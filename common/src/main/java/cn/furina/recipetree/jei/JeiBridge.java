@@ -134,6 +134,9 @@ public final class JeiBridge implements RecipeQuery {
 
     @Nullable
     public RecipeRef describe(IRecipeCategory<Object> category, Object recipe) {
+        if (runtime == null) {
+            return null;
+        }
         IRecipeManager manager = runtime.getRecipeManager();
         IFocusGroup empty = runtime.getJeiHelpers().getFocusFactory().getEmptyFocusGroup();
         IRecipeLayoutDrawable<Object> layout = manager.createRecipeLayoutDrawable(category, recipe, empty).orElse(null);
@@ -209,7 +212,7 @@ public final class JeiBridge implements RecipeQuery {
     @Nullable
     @SuppressWarnings("unchecked")
     public Resolved resolve(RecipeRef ref) {
-        if (runtime == null || ref == null || ref.typeId.isEmpty()) {
+        if (runtime == null || ref == null || ref.typeId == null || ref.typeId.isEmpty()) {
             return null;
         }
         String key = ref.typeId + "|" + ref.recipeId;
@@ -231,14 +234,17 @@ public final class JeiBridge implements RecipeQuery {
             return null;
         }
         IRecipeCategory<Object> category = (IRecipeCategory<Object>) wildcard;
-        ResourceLocation wanted = ref.recipeId.isEmpty() ? null : Platform.get().parseId(ref.recipeId);
+        if (ref.recipeId == null || ref.recipeId.isEmpty()) {
+            return null;
+        }
+        ResourceLocation wanted = Platform.get().parseId(ref.recipeId);
         Object[] found = new Object[1];
         manager.createRecipeLookup(category.getRecipeType()).includeHidden().get().forEach(recipe -> {
             if (found[0] != null) {
                 return;
             }
             ResourceLocation name = category.getRegistryName(recipe);
-            if (wanted == null || (name != null && name.equals(wanted))) {
+            if (name != null && name.equals(wanted)) {
                 found[0] = recipe;
             }
         });

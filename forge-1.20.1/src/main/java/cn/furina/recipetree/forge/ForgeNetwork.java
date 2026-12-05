@@ -35,6 +35,10 @@ public final class ForgeNetwork {
         READY = true;
     }
 
+    public static SimpleChannel channel() {
+        return channel;
+    }
+
     public static void sendTakeRequest(String itemId, int count) {
         if (READY && channel != null) {
             channel.sendToServer(new TakeRequest(itemId, Math.max(1, count)));

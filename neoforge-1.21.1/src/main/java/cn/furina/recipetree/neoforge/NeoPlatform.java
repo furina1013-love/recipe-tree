@@ -55,7 +55,7 @@ public final class NeoPlatform implements Platform {
 
     @Override
     public boolean hasServerChannel() {
-        return net.minecraft.client.Minecraft.getInstance().getConnection() != null;
+        return NeoNetwork.serverHasChannel();
     }
 
     @Override

@@ -18,7 +18,9 @@ import net.minecraft.world.item.ItemStack;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Drives crafting for an open container: places ingredients through JEI's own transfer handler,
@@ -31,6 +33,7 @@ public final class CraftExecutor {
     private static int cooldown;
     private static String pendingOutput;
     private static int pendingDeadline;
+    private static Map<Integer, Integer> snapshot = new HashMap<>();
 
     private CraftExecutor() {
     }
@@ -51,26 +54,29 @@ public final class CraftExecutor {
 
     public static void tick() {
         Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.player == null) {
+            reset();
+            return;
+        }
         if (cooldown > 0) {
             cooldown--;
         }
 
-        // Poll for a previously transferred result (machines may take a while).
         if (pendingOutput != null) {
-            if (minecraft.player == null || !(minecraft.screen instanceof AbstractContainerScreen<?> screen)) {
-                pendingOutput = null;
+            if (!(minecraft.screen instanceof AbstractContainerScreen<?> screen)) {
+                reset();
                 return;
             }
             if (takeOutput(minecraft, screen.getMenu(), pendingOutput)) {
-                pendingOutput = null;
+                reset();
             } else if (--pendingDeadline <= 0) {
-                pendingOutput = null;
+                reset();
                 cooldown = 20;
             }
             return;
         }
 
-        if (minecraft.player == null || !(minecraft.screen instanceof AbstractContainerScreen<?> screen)) {
+        if (!(minecraft.screen instanceof AbstractContainerScreen<?> screen)) {
             return;
         }
         if (!JeiBridge.available() || cooldown > 0) {
@@ -111,6 +117,7 @@ public final class CraftExecutor {
             return;
         }
         if (JeiBridge.get().transfer(job.ref(), menu, true)) {
+            snapshot = snapshotCounts(menu, job.itemId());
             pendingOutput = job.itemId();
             pendingDeadline = Math.max(20, config.machineTimeoutSeconds * 20);
             cooldown = 8;
@@ -120,6 +127,12 @@ public final class CraftExecutor {
         } else {
             cooldown = 20;
         }
+    }
+
+    private static void reset() {
+        QUEUE.clear();
+        pendingOutput = null;
+        snapshot.clear();
     }
 
     private static Job nextTreeJob() {
@@ -134,7 +147,6 @@ public final class CraftExecutor {
             if (TreeClient.get().probe().count(node.target.id) >= node.target.count) {
                 continue;
             }
-            // Only queue leaves first so deeper steps are crafted before their parents.
             boolean leaf = true;
             for (TreeNode child : node.children) {
                 if (!child.reusable && TreeClient.get().probe().count(child.target.id) < child.target.count) {
@@ -166,6 +178,26 @@ public final class CraftExecutor {
         }
     }
 
+    private static Map<Integer, Integer> snapshotCounts(AbstractContainerMenu menu, String itemId) {
+        Map<Integer, Integer> counts = new HashMap<>();
+        Minecraft minecraft = Minecraft.getInstance();
+        for (Slot slot : menu.slots) {
+            if (minecraft.player != null && slot.container == minecraft.player.getInventory()) {
+                continue;
+            }
+            ItemStack stack = slot.getItem();
+            if (!stack.isEmpty() && Platform.get().itemId(stack.getItem()).equals(itemId)) {
+                counts.put(slot.index, stack.getCount());
+            }
+        }
+        return counts;
+    }
+
+    /**
+     * Takes a result that appeared after our transfer: the slot must not be a player slot and its
+     * count must have increased since the snapshot, so machine input slots with the same item are
+     * never stolen.
+     */
     private static boolean takeOutput(Minecraft minecraft, AbstractContainerMenu menu, String itemId) {
         if (minecraft.player == null) {
             return false;
@@ -176,6 +208,10 @@ public final class CraftExecutor {
                 continue;
             }
             if (slot.container == minecraft.player.getInventory()) {
+                continue;
+            }
+            int before = snapshot.getOrDefault(slot.index, 0);
+            if (stack.getCount() <= before) {
                 continue;
             }
             menu.clicked(slot.index, 0, ClickType.QUICK_MOVE, minecraft.player);

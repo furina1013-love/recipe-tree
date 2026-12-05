@@ -38,6 +38,7 @@ public final class TreeClient {
         store.trees.clear();
         store.trees.addAll(loaded.trees);
         store.activeId = loaded.activeId;
+        TreeSelection.clear();
         if (JeiBridge.available()) {
             JeiBridge.get().restoreBookmarks(store.trees);
         }
@@ -100,8 +101,13 @@ public final class TreeClient {
 
     /** Applies a recipe chosen from a JEI page to the node the player is working on. */
     public void applyRecipeToCurrent(RecipeRef recipe) {
-        TreeNode target = TreeScreen.selectedNode();
-        CraftTree tree = TreeScreen.selectedTree();
+        TreeNode target = TreeSelection.node();
+        CraftTree tree = TreeSelection.tree();
+        if (tree != null && store.find(tree.id) == null) {
+            TreeSelection.clear();
+            target = null;
+            tree = null;
+        }
         if (target == null || tree == null) {
             if (recipe.outputId != null && !recipe.outputId.isEmpty()) {
                 createTree(new ItemKey(recipe.outputId, Math.max(1, recipe.outputCount)), recipe);

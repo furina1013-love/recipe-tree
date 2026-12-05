@@ -35,7 +35,7 @@ public final class ForgeConfig {
         IGNORED_TYPES = builder.comment("Recipe type ids never used for planning, e.g. create:mechanical_crafting")
                 .defineList("ignoredRecipeTypes", List.of("create:mechanical_crafting"), o -> o instanceof String);
         EXTRACT_RANGE = builder.comment("Radius (blocks) for pulling ingredients out of nearby containers.")
-                .defineInRange("extractRange", 8, 1, 32);
+                .defineInRange("extractRange", 10, 1, 32);
         USE_SIA = builder.comment("Use Sophisticated Item Actions (精妙操作, range fixed at 10) for restocking when installed.")
                 .define("useSophisticatedItemActions", true);
         MAX_DEPTH = builder.comment("Maximum tree depth.")

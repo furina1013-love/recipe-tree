@@ -45,7 +45,8 @@ public final class SophisticatedItemActionsCompat {
         if (ref == null || !loaded() || !Platform.get().config().useSophisticatedItemActions) {
             return false;
         }
-        if (ref.recipeId == null || ref.recipeId.isEmpty() || !SUPPORTED_RECIPE_TYPES.contains(ref.typeId)) {
+        if (ref.typeId == null || ref.typeId.isEmpty() || ref.recipeId == null || ref.recipeId.isEmpty()
+                || !SUPPORTED_RECIPE_TYPES.contains(ref.typeId)) {
             return false;
         }
         return Platform.get().config().extractRange == SIA_RANGE;
@@ -71,7 +72,7 @@ public final class SophisticatedItemActionsCompat {
         try {
             method.invoke(null, player, id, fullStacks);
             return true;
-        } catch (ReflectiveOperationException | LinkageError e) {
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             return false;
         }
     }
@@ -83,8 +84,9 @@ public final class SophisticatedItemActionsCompat {
         looked = true;
         try {
             Class<?> handler = Class.forName("net.p3pp3rf1y.sophisticateditemactions.common.ItemTransferHandler");
-            restockMethod = handler.getMethod("restockRecipeItems", Player.class, ResourceLocation.class, boolean.class);
-        } catch (ReflectiveOperationException | LinkageError e) {
+            Method candidate = handler.getMethod("restockRecipeItems", Player.class, ResourceLocation.class, boolean.class);
+            restockMethod = java.lang.reflect.Modifier.isStatic(candidate.getModifiers()) ? candidate : null;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             restockMethod = null;
         }
         return restockMethod;

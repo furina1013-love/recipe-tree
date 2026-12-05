@@ -2,6 +2,7 @@ package cn.furina.recipetree.core;
 
 import cn.furina.recipetree.config.TreeConfig;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -10,6 +11,9 @@ import java.util.Set;
  * Turns a wanted item into a plan tree: picks a recipe for every node, chooses ingredient
  * alternatives (preferring what the player already owns), applies the auto-pick rule and
  * guards against cycles and runaway depth.
+ *
+ * <p>Re-expanding keeps the child nodes that are still used, so recipes the player picked by
+ * hand are not thrown away when a parent is expanded again.
  */
 public final class TreePlanner {
 
@@ -19,13 +23,11 @@ public final class TreePlanner {
     private TreePlanner() {
     }
 
-    /** Expands (or re-expands) a node and all its children according to the configured rules. */
     public static void expand(TreeNode node, Context ctx) {
         if (node == null || node.target == null) {
             return;
         }
-        Set<String> path = new HashSet<>();
-        expandRecursive(node, ctx, 0, path);
+        expandRecursive(node, ctx, 0, new HashSet<>());
     }
 
     private static void expandRecursive(TreeNode node, Context ctx, int depth, Set<String> path) {
@@ -33,7 +35,6 @@ public final class TreePlanner {
             return;
         }
         node.depth = depth;
-        node.children.clear();
 
         if (!node.hasRecipe()) {
             resolveSingle(node, ctx);
@@ -45,24 +46,28 @@ public final class TreePlanner {
 
         node.expanded = true;
         path.add(node.target.id);
-        List<IngredientSlot> slots = node.recipe.inputs;
-        for (IngredientSlot slot : slots) {
+        List<TreeNode> previous = new ArrayList<>(node.children);
+        List<TreeNode> next = new ArrayList<>();
+
+        for (IngredientSlot slot : node.recipe.inputs) {
             if (slot == null || slot.isEmpty()) {
                 continue;
             }
-            ItemKey chosen = choose(slot, ctx, path);
+            ItemKey chosen = choose(slot, ctx, path, previous);
             if (chosen == null) {
                 continue;
             }
-            TreeNode child = new TreeNode(new ItemKey(chosen.id, slot.count));
+            TreeNode child = findChild(previous, chosen.id);
+            if (child == null) {
+                child = new TreeNode(new ItemKey(chosen.id, slot.count));
+            } else {
+                child.target = new ItemKey(chosen.id, slot.count);
+            }
             child.reusable = slot.reusable;
             child.depth = depth + 1;
-            node.children.add(child);
+            next.add(child);
 
-            if (child.reusable) {
-                continue;
-            }
-            if (path.contains(child.target.id)) {
+            if (child.reusable || path.contains(child.target.id)) {
                 continue;
             }
             resolveSingle(child, ctx);
@@ -70,6 +75,7 @@ public final class TreePlanner {
                 expandRecursive(child, ctx, depth + 1, path);
             }
         }
+        node.children = next;
         path.remove(node.target.id);
     }
 
@@ -95,12 +101,25 @@ public final class TreePlanner {
         return false;
     }
 
-    private static ItemKey choose(IngredientSlot slot, Context ctx, Set<String> path) {
+    private static TreeNode findChild(List<TreeNode> previous, String id) {
+        for (TreeNode child : previous) {
+            if (child.target != null && id.equals(child.target.id)) {
+                return child;
+            }
+        }
+        return null;
+    }
+
+    private static ItemKey choose(IngredientSlot slot, Context ctx, Set<String> path, List<TreeNode> previous) {
         ItemKey first = null;
         ItemKey craftable = null;
+        ItemKey insideTree = null;
         for (ItemKey option : slot.options) {
             if (first == null) {
                 first = option;
+            }
+            if (insideTree == null && findChild(previous, option.id) != null) {
+                insideTree = option;
             }
             int owned = ctx.inventory() == null ? 0 : ctx.inventory().count(option.id);
             if (owned > 0 && ctx.config().preferOwnedIngredients) {
@@ -110,13 +129,15 @@ public final class TreePlanner {
                 craftable = option;
             }
         }
+        if (insideTree != null) {
+            return new ItemKey(insideTree.id, slot.count);
+        }
         if (craftable != null) {
             return new ItemKey(craftable.id, slot.count);
         }
         return first == null ? null : new ItemKey(first.id, slot.count);
     }
 
-    /** Counts nodes that still need ingredients (used for the status bar). */
     public static int countNodes(TreeNode node) {
         if (node == null) {
             return 0;
@@ -138,13 +159,12 @@ public final class TreePlanner {
         if (!node.hasRecipe()) {
             return NodeStatus.UNRESOLVED;
         }
-        boolean machine = node.recipe.requiresMachine;
         for (TreeNode child : node.children) {
             NodeStatus childStatus = statusOf(child, ctx);
             if (childStatus == NodeStatus.UNRESOLVED || childStatus == NodeStatus.MISSING) {
-                return machine ? NodeStatus.MISSING : NodeStatus.MISSING;
+                return NodeStatus.MISSING;
             }
         }
-        return machine ? NodeStatus.MISSING : NodeStatus.CRAFTABLE;
+        return node.recipe.requiresMachine ? NodeStatus.MISSING : NodeStatus.CRAFTABLE;
     }
 }

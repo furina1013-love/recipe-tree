@@ -41,6 +41,9 @@ public final class TreeJson {
             if (payload == null || payload.store == null) {
                 return new TreeStore();
             }
+            if (payload.store.trees == null) {
+                payload.store.trees = new java.util.ArrayList<>();
+            }
             return payload.store;
         } catch (IOException | JsonSyntaxException e) {
             return new TreeStore();
