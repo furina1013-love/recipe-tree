@@ -38,14 +38,14 @@ public final class CraftExecutor {
     private CraftExecutor() {
     }
 
-    public record Job(String itemId, int count, RecipeRef ref) {
+    public record Job(String itemId, int count, RecipeRef ref, List<String> targets) {
     }
 
     public static void enqueue(TreeNode node) {
         if (node == null || node.target == null || !node.hasRecipe()) {
             return;
         }
-        QUEUE.addLast(new Job(node.target.id, node.target.count, node.recipe));
+        QUEUE.addLast(new Job(node.target.id, node.target.count, node.recipe, node.targets()));
     }
 
     public static boolean busy() {
@@ -99,7 +99,7 @@ public final class CraftExecutor {
         Job job = null;
         while (!QUEUE.isEmpty()) {
             Job candidate = QUEUE.peekFirst();
-            if (TreeClient.get().probe().count(candidate.itemId()) >= candidate.count()) {
+            if (TreeClient.get().probe().hasAny(candidate.targets(), candidate.count())) {
                 QUEUE.pollFirst();
                 continue;
             }
@@ -144,12 +144,12 @@ public final class CraftExecutor {
             if (!node.hasRecipe() || node.target == null) {
                 continue;
             }
-            if (TreeClient.get().probe().count(node.target.id) >= node.target.count) {
+            if (TreeClient.get().probe().hasAny(node.targets(), node.target.count)) {
                 continue;
             }
             boolean leaf = true;
             for (TreeNode child : node.children) {
-                if (!child.reusable && TreeClient.get().probe().count(child.target.id) < child.target.count) {
+                if (!child.reusable && !TreeClient.get().probe().hasAny(child.targets(), child.target.count)) {
                     leaf = false;
                     break;
                 }
@@ -157,7 +157,7 @@ public final class CraftExecutor {
             if (!leaf) {
                 continue;
             }
-            return new Job(node.target.id, node.target.count, node.recipe);
+            return new Job(node.target.id, node.target.count, node.recipe, node.targets());
         }
         return null;
     }

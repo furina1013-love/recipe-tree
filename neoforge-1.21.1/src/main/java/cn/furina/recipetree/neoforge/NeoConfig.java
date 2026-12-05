@@ -23,6 +23,7 @@ public final class NeoConfig {
     private static final ModConfigSpec.BooleanValue BUTTON_RECIPE;
     private static final ModConfigSpec.BooleanValue BUTTON_BOOKMARK;
     private static final ModConfigSpec.BooleanValue PREFER_OWNED;
+    private static final ModConfigSpec.BooleanValue MATCH_EQUIVALENT;
     private static final ModConfigSpec.IntValue MACHINE_TIMEOUT;
 
     static {
@@ -50,6 +51,8 @@ public final class NeoConfig {
                 .define("showBookmarkButton", true);
         PREFER_OWNED = builder.comment("Prefer ingredient alternatives the player already owns.")
                 .define("preferOwnedIngredients", true);
+        MATCH_EQUIVALENT = builder.comment("Treat ingredient alternatives (tags like #minecraft:planks) as interchangeable.")
+                .define("matchEquivalentIngredients", true);
         MACHINE_TIMEOUT = builder.comment("Seconds to wait for a machine job before giving up.")
                 .defineInRange("machineTimeoutSeconds", 30, 1, 600);
         builder.pop();
@@ -81,6 +84,7 @@ public final class NeoConfig {
         TREE.showRecipeTreeButton = BUTTON_RECIPE.get();
         TREE.showBookmarkButton = BUTTON_BOOKMARK.get();
         TREE.preferOwnedIngredients = PREFER_OWNED.get();
+        TREE.matchEquivalentIngredients = MATCH_EQUIVALENT.get();
         TREE.machineTimeoutSeconds = MACHINE_TIMEOUT.get();
     }
 }

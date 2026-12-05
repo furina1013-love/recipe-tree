@@ -72,6 +72,7 @@ JEI is a required dependency (`side="CLIENT"` in the mod metadata): `15.75.0.244
 | `showRecipeTreeButton` | `true` | Recipe-page button |
 | `showBookmarkButton` | `true` | Bookmark-area button |
 | `preferOwnedIngredients` | `true` | Prefer ingredients you already own |
+| `matchEquivalentIngredients` | `true` | Treat tags/ingredient alternatives (all plank types) as interchangeable |
 | `machineTimeoutSeconds` | `30` | Machine job timeout |
 
 ## Notes
@@ -83,6 +84,12 @@ JEI is a required dependency (`side="CLIENT"` in the mod metadata): `15.75.0.244
   (SIA's own reach), restocking is delegated to SIA's `ItemTransferHandler#restockRecipeItems`,
   so chests, Sophisticated Storage/Backpacks, AE2/RS terminals and Create vaults all work.
   If `extractRange` differs, our own scanner runs with that exact radius instead, because SIA's
-  range is a compile-time constant and cannot be changed at runtime.''
+  range (`ItemTransferHandler.INTERACTION_RANGE`) is a compile-time constant that is inlined into
+  its bytecode; changing it would need a Mixin patch on both sides and would break with every SIA
+  update, so it is intentionally not attempted here.
+- **Ingredient equivalence** (`matchEquivalentIngredients`): every alternative of a recipe ingredient
+  counts as the same material when checking the tree and when the crafting handler places items, so
+  e.g. a chest can be crafted from oak + spruce + birch planks. Turning the option off pins each
+  node to the exact item it was planned with.
 
 MIT licensed. See `docs/HANDOFF.md` for what still needs an in-game test pass.

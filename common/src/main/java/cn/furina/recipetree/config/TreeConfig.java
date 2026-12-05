@@ -36,6 +36,9 @@ public final class TreeConfig {
     /** Show the recipe-tree button near the JEI bookmark toggle. */
     public boolean showBookmarkButton = true;
 
+    /** Treat every alternative of a recipe ingredient (tags such as #minecraft:planks) as interchangeable. */
+    public boolean matchEquivalentIngredients = true;
+
     /** Prefer ingredients the player already owns when expanding a node. */
     public boolean preferOwnedIngredients = true;
 

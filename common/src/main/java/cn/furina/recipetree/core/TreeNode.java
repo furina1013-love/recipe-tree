@@ -12,6 +12,8 @@ public final class TreeNode {
     public boolean expanded;
     public boolean reusable;
     public int depth;
+    /** All item ids that satisfy this node (a recipe ingredient can accept a whole tag). */
+    public List<String> acceptable = new ArrayList<>();
 
     public TreeNode() {
     }
@@ -31,5 +33,13 @@ public final class TreeNode {
     /** Total amount of the target item this node is responsible for. */
     public int amount() {
         return target == null ? 0 : Math.max(1, target.count);
+    }
+
+    /** Item ids that count towards this node; falls back to the exact target. */
+    public List<String> targets() {
+        if (acceptable != null && !acceptable.isEmpty()) {
+            return acceptable;
+        }
+        return target == null ? List.of() : List.of(target.id);
     }
 }

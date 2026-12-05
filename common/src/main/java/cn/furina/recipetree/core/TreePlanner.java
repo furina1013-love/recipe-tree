@@ -65,6 +65,7 @@ public final class TreePlanner {
             }
             child.reusable = slot.reusable;
             child.depth = depth + 1;
+            child.acceptable = acceptableFor(slot, chosen, ctx);
             next.add(child);
 
             if (child.reusable || path.contains(child.target.id)) {
@@ -99,6 +100,21 @@ public final class TreePlanner {
             return true;
         }
         return false;
+    }
+
+    private static List<String> acceptableFor(IngredientSlot slot, ItemKey chosen, Context ctx) {
+        List<String> ids = new ArrayList<>();
+        if (ctx.config().matchEquivalentIngredients) {
+            for (ItemKey option : slot.options) {
+                if (!ids.contains(option.id)) {
+                    ids.add(option.id);
+                }
+            }
+        }
+        if (ids.isEmpty()) {
+            ids.add(chosen.id);
+        }
+        return ids;
     }
 
     private static TreeNode findChild(List<TreeNode> previous, String id) {
@@ -153,7 +169,7 @@ public final class TreePlanner {
         if (node == null || node.target == null) {
             return NodeStatus.UNRESOLVED;
         }
-        if (ctx.inventory() != null && ctx.inventory().has(node.target.id, node.target.count)) {
+        if (ctx.inventory() != null && ctx.inventory().hasAny(node.targets(), node.target.count)) {
             return NodeStatus.AVAILABLE;
         }
         if (!node.hasRecipe()) {

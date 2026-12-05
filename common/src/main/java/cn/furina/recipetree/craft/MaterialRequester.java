@@ -44,7 +44,7 @@ public final class MaterialRequester {
             return;
         }
         if (node.target != null) {
-            int missing = node.target.count - TreeClient.get().probe().count(node.target.id);
+            int missing = node.target.count - TreeClient.get().probe().countAny(node.targets());
             if (missing > 0) {
                 Platform.get().requestTakeItems(node.target.id, missing);
             }
