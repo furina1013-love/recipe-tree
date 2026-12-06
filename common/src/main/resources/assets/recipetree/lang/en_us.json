@@ -41,5 +41,7 @@
   "recipetree.hint.right": "Right: expand/collapse",
   "recipetree.hint.shift_right": "Shift+Right: remove branch",
   "recipetree.msg.switched": "Switched to %s",
-  "recipetree.msg.needed": "Still missing %s material type(s)"
+  "recipetree.msg.needed": "Still missing %s material type(s)",
+  "recipetree.picker.title": "Choose material",
+  "recipetree.picker.hint": "Click an icon; click outside to cancel"
 }

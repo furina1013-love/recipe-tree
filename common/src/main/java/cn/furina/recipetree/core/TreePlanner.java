@@ -181,6 +181,10 @@ public final class TreePlanner {
             if (insideTree == null && findChild(previous, option.id) != null) {
                 insideTree = option;
             }
+            if (insideTree != null && ctx.settings().matchEquivalentIngredients) {
+                // the material the player already picked for this slot wins over auto-picking
+                return new ItemKey(insideTree.id, slot.count);
+            }
             int owned = ctx.inventory() == null ? 0 : ctx.inventory().count(option.id);
             if (owned > 0 && ctx.config().preferOwnedIngredients) {
                 return new ItemKey(option.id, slot.count);

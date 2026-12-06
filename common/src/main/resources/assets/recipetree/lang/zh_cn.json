@@ -41,5 +41,7 @@
   "recipetree.hint.right": "右键：展开/折叠",
   "recipetree.hint.shift_right": "Shift+右键：移除分支",
   "recipetree.msg.switched": "已切换为 %s",
-  "recipetree.msg.needed": "还缺 %s 种材料"
+  "recipetree.msg.needed": "还缺 %s 种材料",
+  "recipetree.picker.title": "选择材料",
+  "recipetree.picker.hint": "点击图标选择，点空白处取消"
 }

@@ -36,6 +36,7 @@ public final class TreeScreen extends Screen {
     private TreeLayout.NodePos hovered;
     private int lastMouseX;
     private int lastMouseY;
+    private TreeNode pickingNode;
 
     public TreeScreen(@Nullable CraftTree tree) {
         super(Component.translatable("recipetree.screen.title"));
@@ -117,6 +118,9 @@ public final class TreeScreen extends Screen {
         drawSwitches(graphics, mouseX, mouseY);
         drawBottomBar(graphics, mouseX, mouseY);
 
+        if (pickingNode != null) {
+            drawPicker(graphics, mouseX, mouseY);
+        }
         if (hovered != null && hovered.node.target != null) {
             graphics.renderTooltip(font, hovered.node.target.stack(1), mouseX, mouseY);
             String[] hints = {"recipetree.hint.left", "recipetree.hint.shift", "recipetree.hint.ctrl",
@@ -314,6 +318,9 @@ public final class TreeScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (pickingNode != null) {
+            return pickerClick(mouseX, mouseY);
+        }
         TreeStore store = TreeClient.get().store();
         CraftTree clickedTab = null;
         boolean closeTab = false;
@@ -474,11 +481,65 @@ public final class TreeScreen extends Screen {
         return lastMouseX >= px + 12 && lastMouseX < px + 20 && lastMouseY >= py && lastMouseY < py + 8;
     }
 
-    private void cycleAcceptable(TreeNode node) {
-        java.util.List<String> ids = node.acceptable;
-        int index = ids.indexOf(node.target.id);
-        String next = ids.get((index + 1) % ids.size());
-        node.target = new cn.furina.recipetree.core.ItemKey(next, Math.max(1, node.target.count));
+    private static final int PICK_COLS = 7;
+
+    private void drawPicker(GuiGraphics graphics, int mouseX, int mouseY) {
+        if (pickingNode == null || pickingNode.acceptable == null || pickingNode.acceptable.isEmpty()) {
+            return;
+        }
+        java.util.List<String> ids = pickingNode.acceptable;
+        int rows = (ids.size() + PICK_COLS - 1) / PICK_COLS;
+        int w = PICK_COLS * 20 + 8;
+        int h = rows * 20 + 24;
+        int x = width / 2 - w / 2;
+        int y = height / 2 - h / 2;
+        graphics.fill(x, y, x + w, y + h, 0xF0101018);
+        graphics.fill(x, y, x + w, y + 1, 0xFF4A90D9);
+        graphics.drawString(font, Component.translatable("recipetree.picker.title"), x + 4, y + 4, 0xFFFFFFFF, false);
+        for (int i = 0; i < ids.size(); i++) {
+            int cx = x + 4 + (i % PICK_COLS) * 20;
+            int cy = y + 16 + (i / PICK_COLS) * 20;
+            String id = ids.get(i);
+            var stack = new cn.furina.recipetree.core.ItemKey(id, 1).stack(1);
+            boolean selected = pickingNode.target != null && id.equals(pickingNode.target.id);
+            boolean hover = mouseX >= cx && mouseX < cx + 18 && mouseY >= cy && mouseY < cy + 18;
+            graphics.fill(cx, cy, cx + 18, cy + 18, selected ? 0xFF7FE07F : (hover ? 0xFF3B4A66 : 0xFF202634));
+            if (!stack.isEmpty()) {
+                graphics.renderItem(stack, cx + 1, cy + 1);
+            }
+        }
+        int cy = y + h - 12;
+        graphics.drawString(font, Component.translatable("recipetree.picker.hint"), x + 4, cy, 0xFF909090, false);
+    }
+
+    private boolean pickerClick(double mouseX, double mouseY) {
+        if (pickingNode == null || pickingNode.acceptable == null || pickingNode.acceptable.isEmpty()) {
+            return false;
+        }
+        java.util.List<String> ids = pickingNode.acceptable;
+        int rows = (ids.size() + PICK_COLS - 1) / PICK_COLS;
+        int w = PICK_COLS * 20 + 8;
+        int h = rows * 20 + 24;
+        int x = width / 2 - w / 2;
+        int y = height / 2 - h / 2;
+        if (mouseX < x || mouseX >= x + w || mouseY < y || mouseY >= y + h) {
+            pickingNode = null;
+            return true;
+        }
+        for (int i = 0; i < ids.size(); i++) {
+            int cx = x + 4 + (i % PICK_COLS) * 20;
+            int cy = y + 16 + (i / PICK_COLS) * 20;
+            if (mouseX >= cx && mouseX < cx + 18 && mouseY >= cy && mouseY < cy + 18) {
+                applyPicked(pickingNode, ids.get(i));
+                pickingNode = null;
+                return true;
+            }
+        }
+        return true;
+    }
+
+    private void applyPicked(TreeNode node, String id) {
+        node.target = new cn.furina.recipetree.core.ItemKey(id, Math.max(1, node.target.count));
         node.recipe = null;
         node.children.clear();
         TreePlanner.resolveSingle(node, TreeClient.context());
@@ -491,7 +552,7 @@ public final class TreeScreen extends Screen {
     private void onNodeClick(TreeLayout.NodePos pos, int button) {
         TreeSelection.select(tree, pos.node);
         if (button == 0 && pos.node.acceptable != null && pos.node.acceptable.size() > 1 && overPlus(pos)) {
-            cycleAcceptable(pos.node);
+            pickingNode = pos.node;
             return;
         }
         if (button == 2) {
