@@ -185,7 +185,8 @@ public final class CraftExecutor {
                     continue;
                 }
                 ItemStack stack = slot.getItem();
-                if (stack.isEmpty() || (ItemStack.isSameItemSameTags(stack, menu.getCarried())
+                ItemStack carried = menu.getCarried();
+                if (stack.isEmpty() || (stack.getItem() == carried.getItem()
                         && stack.getCount() < stack.getMaxStackSize())) {
                     target = slot.index;
                     break;
