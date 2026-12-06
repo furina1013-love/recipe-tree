@@ -266,7 +266,7 @@ public final class TreeClient {
     }
 
     public boolean batchSelected(String treeId) {
-        return !batchExcluded.contains(treeId);
+        return batchExcluded.contains(treeId);
     }
 
     public void toggleBatch(String treeId) {

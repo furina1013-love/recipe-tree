@@ -502,6 +502,23 @@ public final class TreeScreen extends Screen {
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
+    private static String missingText(java.util.Map<String, Integer> items) {
+        StringBuilder sb = new StringBuilder();
+        int shown = 0;
+        for (java.util.Map.Entry<String, Integer> entry : items.entrySet()) {
+            if (shown++ > 0) {
+                sb.append("、");
+            }
+            sb.append(new cn.furina.recipetree.core.ItemKey(entry.getKey(), 1).displayName())
+                    .append("×").append(entry.getValue());
+            if (shown >= 4) {
+                sb.append("…");
+                break;
+            }
+        }
+        return sb.toString();
+    }
+
     private static String displayOf(TreeNode node) {
         return node.target == null ? "?" : node.target.displayName();
     }
@@ -640,7 +657,18 @@ public final class TreeScreen extends Screen {
         }
         int before = CraftExecutor.pendingCount();
         TreePlanner.expand(tree.root, TreeClient.context());
-        queueMissing(tree.root, new java.util.HashSet<>(), new java.util.LinkedHashMap<>());
+        java.util.Map<String, Integer> needed = new java.util.LinkedHashMap<>();
+        queueMissing(tree.root, new java.util.HashSet<>(), needed);
+        java.util.Map<String, Integer> missing = new java.util.LinkedHashMap<>();
+        for (java.util.Map.Entry<String, Integer> entry : needed.entrySet()) {
+            int lack = entry.getValue() - TreeClient.get().probe().count(entry.getKey());
+            if (lack > 0) {
+                missing.put(entry.getKey(), lack);
+            }
+        }
+        if (!missing.isEmpty()) {
+            TreeClient.feedback("recipetree.msg.still_missing", missingText(missing));
+        }
         TreeClient.get().save();
         TreeClient.feedback(CraftExecutor.pendingCount() > before ? "recipetree.msg.queued_tree" : "recipetree.msg.nothing",
                 tree.title());

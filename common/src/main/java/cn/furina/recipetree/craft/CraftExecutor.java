@@ -37,6 +37,7 @@ public final class CraftExecutor {
     private static final java.util.Map<String, Integer> ATTEMPTS = new java.util.HashMap<>();
     private static int gridStuck;
     private static int resultWarmup;
+    private static Job pendingJob;
 
     private CraftExecutor() {
     }
@@ -159,6 +160,7 @@ public final class CraftExecutor {
         }
         gridStuck = 0;
         if (JeiBridge.get().transfer(job.ref(), menu, true)) {
+            pendingJob = job;
             TreeClient.feedback("recipetree.msg.crafting", nameOf(job.itemId()), QUEUE.size());
             snapshot = snapshotCounts(menu, job.itemId());
             pendingOutput = job.itemId();
@@ -207,6 +209,7 @@ public final class CraftExecutor {
     }
 
     private static void clearTransient() {
+        pendingJob = null;
         pendingOutput = null;
         snapshot.clear();
         resultWarmup = 0;
@@ -228,9 +231,18 @@ public final class CraftExecutor {
     /** Removes the finished job and keeps the rest of the queue running. */
     private static void completeJob() {
         String done = pendingOutput;
+        Job job = pendingJob;
+        pendingJob = null;
         pendingOutput = null;
         snapshot.clear();
         resultWarmup = 0;
+        int produced = job == null ? 1 : Math.max(1, job.ref().outputCount);
+        if (job != null && job.count() > produced) {
+            QUEUE.pollFirst();
+            QUEUE.addFirst(new Job(job.itemId(), job.count() - produced, job.ref(), job.targets()));
+            cooldown = 4;
+            return;
+        }
         if (!QUEUE.isEmpty()) {
             QUEUE.pollFirst();
         }
@@ -245,6 +257,7 @@ public final class CraftExecutor {
 
     /** Drops the current job (timeout / no recipe) without touching the rest of the queue. */
     private static void skipJob() {
+        pendingJob = null;
         pendingOutput = null;
         snapshot.clear();
         resultWarmup = 0;
@@ -259,6 +272,7 @@ public final class CraftExecutor {
         ATTEMPTS.clear();
         gridStuck = 0;
         resultWarmup = 0;
+        pendingJob = null;
         pendingOutput = null;
         snapshot.clear();
     }
