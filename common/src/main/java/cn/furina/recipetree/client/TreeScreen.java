@@ -310,10 +310,10 @@ public final class TreeScreen extends Screen {
         }
         String text = String.valueOf(count);
         int w = font.width(text);
-        int tx = x + TreeLayout.NODE - w;
-        int ty = y + TreeLayout.NODE - 9;
-        graphics.fill(tx - 1, ty - 1, tx + w, ty + 8, 0x90000000);
-        graphics.drawString(font, text, tx, ty, 0xFFFFFFFF, true);
+        int tx = x + TreeLayout.NODE + 1;
+        int ty = y + TreeLayout.NODE - 8;
+        graphics.fill(tx - 1, ty - 1, tx + w + 1, ty + 9, 0xB0000000);
+        graphics.drawString(font, text, tx, ty, 0xFFFFFFFF, false);
     }
 
     private int statusColor(TreeNode node) {
@@ -444,7 +444,7 @@ public final class TreeScreen extends Screen {
                 return true;
             }
             if (mouseX >= 120 && mouseX < 120 + BUTTON_W) {
-                startCrafting();
+                craftCurrentTree();
                 return true;
             }
             if (mouseX >= 174 && mouseX < 174 + BUTTON_W) {
@@ -627,9 +627,21 @@ public final class TreeScreen extends Screen {
         }
     }
 
-    /** Crafts every selected tree at its configured amount and returns to the world. */
-    private void startCrafting() {
-        startBatch();
+    /** Queues only the tree that is currently open (the batch panel handles several trees). */
+    private void craftCurrentTree() {
+        if (tree == null || tree.root == null || tree.root.target == null) {
+            TreeClient.feedback("recipetree.msg.nothing");
+            onClose();
+            return;
+        }
+        int before = CraftExecutor.pendingCount();
+        tree.root.target.count = Math.max(1, TreeClient.get().store().buildCount(tree.id));
+        TreePlanner.expand(tree.root, TreeClient.context());
+        queueMissing(tree.root, new java.util.HashSet<>(), new java.util.LinkedHashMap<>());
+        TreeClient.get().save();
+        TreeClient.feedback(CraftExecutor.pendingCount() > before ? "recipetree.msg.queued_tree" : "recipetree.msg.nothing",
+                tree.title());
+        onClose();
     }
 
     private void startBatch() {

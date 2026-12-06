@@ -49,7 +49,7 @@ public final class SophisticatedItemActionsCompat {
                 || !SUPPORTED_RECIPE_TYPES.contains(ref.typeId)) {
             return false;
         }
-        return Platform.get().config().extractRange == SIA_RANGE;
+        return true;
     }
 
     /** Delegates the restock to SIA. Client side only; SIA sends its own packets. */

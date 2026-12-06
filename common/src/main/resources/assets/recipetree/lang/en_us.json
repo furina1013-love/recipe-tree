@@ -50,5 +50,6 @@
   "recipetree.msg.take_tree": "Requested materials for %s",
   "recipetree.msg.all_owned": "%s: all materials already owned",
   "recipetree.msg.queued_tree": "Queued tree: %s",
-  "recipetree.msg.still_missing": "Still missing: %s"
+  "recipetree.msg.still_missing": "Still missing: %s",
+  "recipetree.msg.nothing": "Nothing queued"
 }

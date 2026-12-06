@@ -47,6 +47,9 @@ public final class MaterialRequester {
             return;
         }
         if (node.hasRecipe()) {
+            if (SophisticatedItemActionsCompat.restock(node.recipe, node.target != null && node.target.count > 1)) {
+                return;
+            }
             requestFor(node.recipe);
             return;
         }

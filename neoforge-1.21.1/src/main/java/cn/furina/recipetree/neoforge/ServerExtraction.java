@@ -19,6 +19,11 @@ import java.util.Map;
 /** Server side: extracts every requested item, nearest containers first. */
 public final class ServerExtraction {
 
+    private static final Map<java.util.UUID, Cache> CACHE = new HashMap<>();
+
+    private record Cache(List<BlockPos> positions, long time) {
+    }
+
     private ServerExtraction() {
     }
 
@@ -46,22 +51,29 @@ public final class ServerExtraction {
         }
 
         BlockPos center = player.blockPosition();
-        List<BlockPos> positions = new ArrayList<>();
-        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-        for (int dx = -range; dx <= range; dx++) {
-            for (int dy = -range; dy <= range; dy++) {
-                for (int dz = -range; dz <= range; dz++) {
-                    cursor.set(center.getX() + dx, center.getY() + dy, center.getZ() + dz);
-                    if (!player.level().hasChunkAt(cursor)) {
-                        continue;
-                    }
-                    if (player.level().getBlockEntity(cursor) != null) {
-                        positions.add(cursor.immutable());
+        long now = player.level().getGameTime();
+        Cache cached = CACHE.get(player.getUUID());
+        if (cached == null || now - cached.time > 200) {
+            List<BlockPos> found = new ArrayList<>();
+            BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+            for (int dx = -range; dx <= range; dx++) {
+                for (int dy = -range; dy <= range; dy++) {
+                    for (int dz = -range; dz <= range; dz++) {
+                        cursor.set(center.getX() + dx, center.getY() + dy, center.getZ() + dz);
+                        if (!player.level().hasChunkAt(cursor)) {
+                            continue;
+                        }
+                        if (player.level().getBlockEntity(cursor) != null) {
+                            found.add(cursor.immutable());
+                        }
                     }
                 }
             }
+            found.sort(Comparator.comparingDouble(pos -> pos.distSqr(center)));
+            cached = new Cache(found, now);
+            CACHE.put(player.getUUID(), cached);
         }
-        positions.sort(Comparator.comparingDouble(pos -> pos.distSqr(center)));
+        List<BlockPos> positions = cached.positions;
 
         for (BlockPos pos : positions) {
             if (remaining.values().stream().noneMatch(v -> v > 0)) {

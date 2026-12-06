@@ -44,6 +44,10 @@ public final class CraftExecutor {
     public record Job(String itemId, int count, RecipeRef ref, List<String> targets) {
     }
 
+    public static int pendingCount() {
+        return QUEUE.size();
+    }
+
     public static void enqueue(TreeNode node) {
         if (node == null || node.target == null || !node.hasRecipe()) {
             return;
