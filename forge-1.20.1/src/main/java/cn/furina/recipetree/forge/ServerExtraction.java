@@ -12,10 +12,12 @@ import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
-/** Server side: extracts every requested item in one pass over players / containers. */
+/** Server side: extracts every requested item, nearest containers first. */
 public final class ServerExtraction {
 
     private ServerExtraction() {
@@ -45,45 +47,49 @@ public final class ServerExtraction {
         }
 
         BlockPos center = player.blockPosition();
+        List<BlockPos> positions = new ArrayList<>();
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-        outer:
         for (int dx = -range; dx <= range; dx++) {
             for (int dy = -range; dy <= range; dy++) {
                 for (int dz = -range; dz <= range; dz++) {
-                    if (remaining.values().stream().noneMatch(v -> v > 0)) {
-                        break outer;
-                    }
                     cursor.set(center.getX() + dx, center.getY() + dy, center.getZ() + dz);
                     if (!player.level().hasChunkAt(cursor)) {
                         continue;
                     }
-                    var blockEntity = player.level().getBlockEntity(cursor);
-                    if (blockEntity == null) {
-                        continue;
+                    if (player.level().getBlockEntity(cursor) != null) {
+                        positions.add(cursor.immutable());
                     }
-                    IItemHandler handler = blockEntity.getCapability(ForgeCapabilities.ITEM_HANDLER, Direction.UP).orElse(null);
-                    if (handler == null) {
-                        continue;
-                    }
-                    for (int slot = 0; slot < handler.getSlots(); slot++) {
-                        ItemStack inSlot = handler.getStackInSlot(slot);
-                        if (inSlot.isEmpty()) {
-                            continue;
-                        }
-                        var key = ForgeRegistries.ITEMS.getKey(inSlot.getItem());
-                        if (key == null) {
-                            continue;
-                        }
-                        int need = remaining.getOrDefault(key.toString(), 0);
-                        if (need <= 0) {
-                            continue;
-                        }
-                        ItemStack extracted = handler.extractItem(slot, Math.min(need, inSlot.getCount()), false);
-                        if (!extracted.isEmpty()) {
-                            remaining.put(key.toString(), need - extracted.getCount());
-                            player.getInventory().placeItemBackInInventory(extracted);
-                        }
-                    }
+                }
+            }
+        }
+        positions.sort(Comparator.comparingDouble(pos -> pos.distSqr(center)));
+
+        for (BlockPos pos : positions) {
+            if (remaining.values().stream().noneMatch(v -> v > 0)) {
+                break;
+            }
+            IItemHandler handler = player.level().getBlockEntity(pos)
+                    .getCapability(ForgeCapabilities.ITEM_HANDLER, Direction.UP).orElse(null);
+            if (handler == null) {
+                continue;
+            }
+            for (int slot = 0; slot < handler.getSlots(); slot++) {
+                ItemStack inSlot = handler.getStackInSlot(slot);
+                if (inSlot.isEmpty()) {
+                    continue;
+                }
+                var key = ForgeRegistries.ITEMS.getKey(inSlot.getItem());
+                if (key == null) {
+                    continue;
+                }
+                int need = remaining.getOrDefault(key.toString(), 0);
+                if (need <= 0) {
+                    continue;
+                }
+                ItemStack extracted = handler.extractItem(slot, Math.min(need, inSlot.getCount()), false);
+                if (!extracted.isEmpty()) {
+                    remaining.put(key.toString(), need - extracted.getCount());
+                    player.getInventory().placeItemBackInInventory(extracted);
                 }
             }
         }

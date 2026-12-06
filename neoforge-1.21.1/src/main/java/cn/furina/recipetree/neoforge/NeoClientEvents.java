@@ -54,6 +54,7 @@ public final class NeoClientEvents {
         if (!Platform.Holder.ready()) {
             return;
         }
+        TreeClient.get().tick();
         CraftExecutor.tick();
         if (TreeClient.get().takeOpenRequest()) {
             Minecraft.getInstance().setScreen(new TreeScreen(TreeClient.get().activeTree()));

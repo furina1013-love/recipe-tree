@@ -649,9 +649,7 @@ public final class TreeScreen extends Screen {
         java.util.Map<String, Integer> missingItems = new java.util.LinkedHashMap<>();
         int stillMissing = 0;
         for (java.util.Map.Entry<String, Integer> entry : needed.entrySet()) {
-            int missing = entry.getValue() - TreeClient.get().probe().count(entry.getKey())
-                    - cn.furina.recipetree.platform.Platform.get().countExtra(
-                            net.minecraft.client.Minecraft.getInstance().player, entry.getKey());
+            int missing = entry.getValue() - TreeClient.get().probe().count(entry.getKey());
             if (missing > 0) {
                 missingItems.put(entry.getKey(), missing);
                 stillMissing++;
@@ -659,6 +657,7 @@ public final class TreeScreen extends Screen {
         }
         if (!missingItems.isEmpty()) {
             cn.furina.recipetree.platform.Platform.get().requestTakeItems(missingItems);
+            TreeClient.get().scheduleMissingCheck(missingItems);
         }
         if (stillMissing > 0) {
             TreeClient.feedback("recipetree.msg.needed", stillMissing);

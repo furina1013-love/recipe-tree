@@ -55,6 +55,7 @@ public final class ForgeClientEvents {
         if (event.phase != TickEvent.Phase.END || !Platform.Holder.ready()) {
             return;
         }
+        TreeClient.get().tick();
         CraftExecutor.tick();
         if (TreeClient.get().takeOpenRequest()) {
             Minecraft.getInstance().setScreen(new TreeScreen(TreeClient.get().activeTree()));

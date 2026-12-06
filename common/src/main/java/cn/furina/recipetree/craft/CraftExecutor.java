@@ -139,7 +139,9 @@ public final class CraftExecutor {
             return;
         }
         if (!menu.getCarried().isEmpty()) {
-            cooldown = 5;
+            if (!clearCarried(menu, minecraft)) {
+                cooldown = 5;
+            }
             return;
         }
         if (craftingTable && !gridEmpty(menu)) {
@@ -171,6 +173,32 @@ public final class CraftExecutor {
         }
     }
 
+    /** Moves the cursor stack back into the player inventory using real click packets. */
+    private static boolean clearCarried(AbstractContainerMenu menu, Minecraft minecraft) {
+        if (minecraft.gameMode == null || minecraft.player == null) {
+            return false;
+        }
+        for (int guard = 0; guard < 36 && !menu.getCarried().isEmpty(); guard++) {
+            int target = -1;
+            for (Slot slot : menu.slots) {
+                if (slot.container != minecraft.player.getInventory()) {
+                    continue;
+                }
+                ItemStack stack = slot.getItem();
+                if (stack.isEmpty() || (ItemStack.isSameItemSameTags(stack, menu.getCarried())
+                        && stack.getCount() < stack.getMaxStackSize())) {
+                    target = slot.index;
+                    break;
+                }
+            }
+            if (target < 0) {
+                return false;
+            }
+            minecraft.gameMode.handleInventoryMouseClick(menu.containerId, target, 0, ClickType.PICKUP, minecraft.player);
+        }
+        return menu.getCarried().isEmpty();
+    }
+
     private static void clearTransient() {
         pendingOutput = null;
         snapshot.clear();
@@ -184,8 +212,8 @@ public final class CraftExecutor {
             return;
         }
         for (int i = 1; i <= 9; i++) {
-            if (!menu.getSlot(i).getItem().isEmpty()) {
-                menu.clicked(i, 0, ClickType.QUICK_MOVE, minecraft.player);
+            if (!menu.getSlot(i).getItem().isEmpty() && minecraft.gameMode != null) {
+                minecraft.gameMode.handleInventoryMouseClick(menu.containerId, i, 0, ClickType.QUICK_MOVE, minecraft.player);
             }
         }
     }
@@ -292,7 +320,9 @@ public final class CraftExecutor {
             if (stack.getCount() <= before) {
                 continue;
             }
-            menu.clicked(slot.index, 0, ClickType.QUICK_MOVE, minecraft.player);
+            if (minecraft.gameMode != null) {
+                minecraft.gameMode.handleInventoryMouseClick(menu.containerId, slot.index, 0, ClickType.QUICK_MOVE, minecraft.player);
+            }
             return true;
         }
         return false;

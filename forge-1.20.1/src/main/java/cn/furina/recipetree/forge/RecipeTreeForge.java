@@ -16,9 +16,27 @@ public final class RecipeTreeForge {
 
     public RecipeTreeForge() {
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
+        upgradeConfigFile();
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, ForgeConfig.SPEC);
         modBus.addListener(ForgeConfig::onLoad);
         modBus.addListener(this::commonSetup);
+    }
+
+
+    /** Old configs are backed up so the new schema is generated with fresh comments. */
+    private static void upgradeConfigFile() {
+        java.nio.file.Path file = net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get()
+                .resolve("recipetree-common.toml");
+        try {
+            if (java.nio.file.Files.isRegularFile(file)) {
+                String text = java.nio.file.Files.readString(file);
+                if (!text.contains("configVersion = 2")) {
+                    java.nio.file.Files.move(file, file.resolveSibling("recipetree-common.toml.bak"),
+                            java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                }
+            }
+        } catch (Exception ignored) {
+        }
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {

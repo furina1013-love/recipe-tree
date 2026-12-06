@@ -25,6 +25,8 @@ public final class TreeClient {
     private Path storageFile;
     private boolean openRequested;
     private boolean returnToTree;
+    private java.util.Map<String, Integer> checkItems;
+    private int checkTicks;
     private final java.util.Set<String> batchExcluded = new java.util.HashSet<>();
 
     private TreeClient() {
@@ -161,6 +163,45 @@ public final class TreeClient {
     }
 
     /** Asks the loader's client tick to (re)open the recipe-tree screen. */
+    /** After a take request, re-check the inventory and report what is still missing. */
+    public void scheduleMissingCheck(java.util.Map<String, Integer> items) {
+        if (items == null || items.isEmpty()) {
+            return;
+        }
+        checkItems = new java.util.LinkedHashMap<>(items);
+        checkTicks = 40;
+    }
+
+    public void tick() {
+        if (checkTicks <= 0 || checkItems == null) {
+            return;
+        }
+        if (--checkTicks > 0) {
+            return;
+        }
+        StringBuilder missing = new StringBuilder();
+        int shown = 0;
+        for (java.util.Map.Entry<String, Integer> entry : checkItems.entrySet()) {
+            int lack = entry.getValue() - probe().count(entry.getKey());
+            if (lack <= 0) {
+                continue;
+            }
+            if (shown++ > 0) {
+                missing.append("、");
+            }
+            missing.append(new cn.furina.recipetree.core.ItemKey(entry.getKey(), 1).displayName())
+                    .append("×").append(lack);
+            if (shown >= 4) {
+                missing.append("…");
+                break;
+            }
+        }
+        if (shown > 0) {
+            feedback("recipetree.msg.still_missing", missing.toString());
+        }
+        checkItems = null;
+    }
+
     /** Pulls every missing leaf of one tree out of nearby storage. */
     public void takeTree(CraftTree tree) {
         if (tree == null || tree.root == null) {
@@ -177,6 +218,7 @@ public final class TreeClient {
         }
         if (!missingItems.isEmpty()) {
             Platform.get().requestTakeItems(missingItems);
+            scheduleMissingCheck(missingItems);
         }
         int missingTypes = missingItems.size();
         feedback(missingTypes > 0 ? "recipetree.msg.take_tree" : "recipetree.msg.all_owned", tree.title());

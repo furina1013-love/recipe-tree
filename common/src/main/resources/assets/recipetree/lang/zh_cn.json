@@ -49,5 +49,6 @@
   "recipetree.node.swap": "换",
   "recipetree.msg.take_tree": "已请求 %s 的材料",
   "recipetree.msg.all_owned": "%s：材料已齐",
-  "recipetree.msg.queued_tree": "已入队：%s"
+  "recipetree.msg.queued_tree": "已入队：%s",
+  "recipetree.msg.still_missing": "仍缺：%s"
 }

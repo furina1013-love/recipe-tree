@@ -35,12 +35,7 @@ public final class MaterialRequester {
             if (pick == null) {
                 continue;
             }
-            int extra = 0;
-            var localPlayer = net.minecraft.client.Minecraft.getInstance().player;
-            if (localPlayer != null) {
-                extra = cn.furina.recipetree.platform.Platform.get().countExtra(localPlayer, pick.id);
-            }
-            int missing = slot.count - probe.count(pick.id) - extra;
+            int missing = slot.count - probe.count(pick.id);
             if (missing > 0) {
                 Platform.get().requestTakeItems(pick.id, missing);
             }
