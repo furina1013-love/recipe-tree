@@ -635,7 +635,6 @@ public final class TreeScreen extends Screen {
             return;
         }
         int before = CraftExecutor.pendingCount();
-        tree.root.target.count = Math.max(1, TreeClient.get().store().buildCount(tree.id));
         TreePlanner.expand(tree.root, TreeClient.context());
         queueMissing(tree.root, new java.util.HashSet<>(), new java.util.LinkedHashMap<>());
         TreeClient.get().save();

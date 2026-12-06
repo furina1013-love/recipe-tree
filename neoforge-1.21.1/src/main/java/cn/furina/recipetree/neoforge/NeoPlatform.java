@@ -141,6 +141,16 @@ public final class NeoPlatform implements Platform {
         net.neoforged.neoforge.items.IItemHandler curios = curiosHandler(player);
         if (curios != null) {
             handlers.add(curios);
+            for (int slot = 0; slot < curios.getSlots(); slot++) {
+                ItemStack worn = curios.getStackInSlot(slot);
+                if (!worn.isEmpty()) {
+                    net.neoforged.neoforge.items.IItemHandler inner = worn.getCapability(
+                            net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.ITEM);
+                    if (inner != null) {
+                        handlers.add(inner);
+                    }
+                }
+            }
         }
         java.util.List<ItemStack> carriers = new java.util.ArrayList<>();
         carriers.addAll(player.getInventory().items);

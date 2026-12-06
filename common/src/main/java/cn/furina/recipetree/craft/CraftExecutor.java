@@ -103,10 +103,11 @@ public final class CraftExecutor {
                 return;
             }
             if (takeOutput(minecraft, screen.getMenu(), pendingOutput)) {
-                reset();
+                completeJob();
             } else if (--pendingDeadline <= 0) {
-                reset();
-                cooldown = 20;
+                String failed = pendingOutput;
+                skipJob();
+                TreeClient.feedback("recipetree.msg.timeout", nameOf(failed));
             }
             return;
         }
@@ -158,6 +159,7 @@ public final class CraftExecutor {
         }
         gridStuck = 0;
         if (JeiBridge.get().transfer(job.ref(), menu, true)) {
+            TreeClient.feedback("recipetree.msg.crafting", nameOf(job.itemId()), QUEUE.size());
             snapshot = snapshotCounts(menu, job.itemId());
             pendingOutput = job.itemId();
             pendingDeadline = Math.max(20, config.machineTimeoutSeconds * 20);
@@ -221,6 +223,35 @@ public final class CraftExecutor {
                 minecraft.gameMode.handleInventoryMouseClick(menu.containerId, i, 0, ClickType.QUICK_MOVE, minecraft.player);
             }
         }
+    }
+
+    /** Removes the finished job and keeps the rest of the queue running. */
+    private static void completeJob() {
+        String done = pendingOutput;
+        pendingOutput = null;
+        snapshot.clear();
+        resultWarmup = 0;
+        if (!QUEUE.isEmpty()) {
+            QUEUE.pollFirst();
+        }
+        if (done != null) {
+            ATTEMPTS.remove(done);
+        }
+        cooldown = 4;
+        if (QUEUE.isEmpty()) {
+            TreeClient.feedback("recipetree.msg.done", done == null ? "" : nameOf(done));
+        }
+    }
+
+    /** Drops the current job (timeout / no recipe) without touching the rest of the queue. */
+    private static void skipJob() {
+        pendingOutput = null;
+        snapshot.clear();
+        resultWarmup = 0;
+        if (!QUEUE.isEmpty()) {
+            QUEUE.pollFirst();
+        }
+        cooldown = 10;
     }
 
     private static void reset() {

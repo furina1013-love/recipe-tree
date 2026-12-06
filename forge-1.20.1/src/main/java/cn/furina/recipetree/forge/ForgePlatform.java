@@ -143,6 +143,16 @@ public final class ForgePlatform implements Platform {
         net.minecraftforge.items.IItemHandler curios = curiosHandler(player);
         if (curios != null) {
             handlers.add(curios);
+            for (int slot = 0; slot < curios.getSlots(); slot++) {
+                ItemStack worn = curios.getStackInSlot(slot);
+                if (!worn.isEmpty()) {
+                    net.minecraftforge.items.IItemHandler inner = worn.getCapability(
+                            net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER).orElse(null);
+                    if (inner != null) {
+                        handlers.add(inner);
+                    }
+                }
+            }
         }
         java.util.List<ItemStack> carriers = new java.util.ArrayList<>();
         carriers.addAll(player.getInventory().items);
