@@ -436,6 +436,10 @@ public final class TreeScreen extends Screen {
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
+    private static String displayOf(TreeNode node) {
+        return node.target == null ? "?" : node.target.displayName();
+    }
+
     private void onNodeClick(TreeLayout.NodePos pos, int button) {
         TreeSelection.select(tree, pos.node);
         if (button == 2) {
@@ -461,11 +465,13 @@ public final class TreeScreen extends Screen {
         }
         if (button == 0 && Screen.hasShiftDown()) {
             MaterialRequester.requestFor(pos.node);
+            TreeClient.feedback("recipetree.msg.take", displayOf(pos.node));
             return;
         }
         if (button == 0 && Screen.hasControlDown()) {
             MaterialRequester.requestFor(pos.node);
             CraftExecutor.enqueue(pos.node);
+            TreeClient.feedback("recipetree.msg.queued", displayOf(pos.node));
             return;
         }
         if (pos.node.target != null) {

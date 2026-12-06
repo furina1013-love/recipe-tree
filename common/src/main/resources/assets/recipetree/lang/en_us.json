@@ -30,5 +30,7 @@
   "recipetree.msg.started": "Crafting %s tree(s) queued",
   "recipetree.msg.cancelled": "Crafting queue cleared",
   "recipetree.msg.missing": "Missing materials, requesting: %s",
-  "recipetree.msg.skipped": "Skipped after retries: %s"
+  "recipetree.msg.skipped": "Skipped after retries: %s",
+  "recipetree.msg.take": "Taking materials for %s",
+  "recipetree.msg.queued": "Queued for crafting: %s"
 }

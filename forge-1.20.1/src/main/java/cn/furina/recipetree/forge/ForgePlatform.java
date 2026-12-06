@@ -70,11 +70,7 @@ public final class ForgePlatform implements Platform {
     @Override
     public int countExtra(net.minecraft.world.entity.player.Player player, String itemId) {
         int total = 0;
-        for (ItemStack carrier : containers(player)) {
-            net.minecraftforge.items.IItemHandler handler = carrier.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER).orElse(null);
-            if (handler == null) {
-                continue;
-            }
+        for (net.minecraftforge.items.IItemHandler handler : handlers(player)) {
             for (int slot = 0; slot < handler.getSlots(); slot++) {
                 ItemStack stack = handler.getStackInSlot(slot);
                 if (!stack.isEmpty() && itemId.equals(itemId(stack.getItem()))) {
@@ -88,13 +84,9 @@ public final class ForgePlatform implements Platform {
     @Override
     public int extractExtra(net.minecraft.world.entity.player.Player player, String itemId, int count) {
         int remaining = count;
-        for (ItemStack carrier : containers(player)) {
+        for (net.minecraftforge.items.IItemHandler handler : handlers(player)) {
             if (remaining <= 0) {
                 break;
-            }
-            net.minecraftforge.items.IItemHandler handler = carrier.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER).orElse(null);
-            if (handler == null) {
-                continue;
             }
             for (int slot = 0; slot < handler.getSlots() && remaining > 0; slot++) {
                 ItemStack stack = handler.getStackInSlot(slot);
@@ -111,14 +103,54 @@ public final class ForgePlatform implements Platform {
         return count - remaining;
     }
 
-    private static java.util.List<ItemStack> containers(net.minecraft.world.entity.player.Player player) {
-        java.util.List<ItemStack> stacks = new java.util.ArrayList<>();
-        stacks.addAll(player.getInventory().items);
-        stacks.addAll(player.getInventory().armor);
-        stacks.addAll(player.getInventory().offhand);
-        return stacks;
+
+    /** Curios equipped slots via reflection so the mod works with or without Curios. */
+    private static net.minecraftforge.items.IItemHandler curiosHandler(net.minecraft.world.entity.player.Player player) {
+        try {
+            Class<?> api = Class.forName("top.theillusivec4.curios.api.CuriosApi");
+            java.lang.reflect.Method getter = api.getMethod("getCuriosInventory", net.minecraft.world.entity.LivingEntity.class);
+            Object result = getter.invoke(null, player);
+            Object inventory = null;
+            if (result instanceof java.util.Optional<?> optional) {
+                inventory = optional.orElse(null);
+            } else if (result != null) {
+                try {
+                    Object resolved = result.getClass().getMethod("resolve").invoke(result);
+                    if (resolved instanceof java.util.Optional<?> optional) {
+                        inventory = optional.orElse(null);
+                    }
+                } catch (ReflectiveOperationException ignored) {
+                }
+            }
+            if (inventory == null) {
+                return null;
+            }
+            Object equipped = inventory.getClass().getMethod("getEquippedCurios").invoke(inventory);
+            return (net.minecraftforge.items.IItemHandler) equipped;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            return null;
+        }
     }
 
+    /** Backpacks in the inventory plus the Curios slots. */
+    private static java.util.List<net.minecraftforge.items.IItemHandler> handlers(net.minecraft.world.entity.player.Player player) {
+        java.util.List<net.minecraftforge.items.IItemHandler> handlers = new java.util.ArrayList<>();
+        net.minecraftforge.items.IItemHandler curios = curiosHandler(player);
+        if (curios != null) {
+            handlers.add(curios);
+        }
+        java.util.List<ItemStack> carriers = new java.util.ArrayList<>();
+        carriers.addAll(player.getInventory().items);
+        carriers.addAll(player.getInventory().armor);
+        carriers.addAll(player.getInventory().offhand);
+        for (ItemStack carrier : carriers) {
+            net.minecraftforge.items.IItemHandler handler = carrier.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER).orElse(null);
+            if (handler != null) {
+                handlers.add(handler);
+            }
+        }
+        return handlers;
+    }
     @Override
     public boolean hasCraftingRemainder(ItemStack stack) {
         return stack != null && !stack.isEmpty() && !stack.getCraftingRemainingItem().isEmpty();

@@ -30,5 +30,7 @@
   "recipetree.msg.started": "已入队 %s 棵树",
   "recipetree.msg.cancelled": "已清空制作队列",
   "recipetree.msg.missing": "材料不足，正在请求：%s",
-  "recipetree.msg.skipped": "多次重试仍不齐，已跳过：%s"
+  "recipetree.msg.skipped": "多次重试仍不齐，已跳过：%s",
+  "recipetree.msg.take": "正在取 %s 的材料",
+  "recipetree.msg.queued": "已加入制作队列：%s"
 }
