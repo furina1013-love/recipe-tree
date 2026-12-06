@@ -25,5 +25,10 @@
   "recipetree.switch.off": "OFF",
   "recipetree.screen.craft": "Craft",
   "recipetree.screen.batch.all": "Select all",
-  "recipetree.screen.batch.start": "Start crafting"
+  "recipetree.screen.batch.start": "Start crafting",
+  "recipetree.screen.batch.cancel": "Cancel",
+  "recipetree.msg.started": "Crafting %s tree(s) queued",
+  "recipetree.msg.cancelled": "Crafting queue cleared",
+  "recipetree.msg.missing": "Missing materials, requesting: %s",
+  "recipetree.msg.skipped": "Skipped after retries: %s"
 }

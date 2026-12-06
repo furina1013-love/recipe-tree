@@ -15,6 +15,13 @@ public final class MaterialRequester {
     private MaterialRequester() {
     }
 
+    /** Asks for one item by id; used by the aggregated batch pre-fetch. */
+    public static void request(String itemId, int count) {
+        if (itemId != null && !itemId.isEmpty() && count > 0) {
+            Platform.get().requestTakeItems(itemId, count);
+        }
+    }
+
     public static void requestFor(RecipeRef ref) {
         if (ref == null) {
             return;
@@ -28,7 +35,12 @@ public final class MaterialRequester {
             if (pick == null) {
                 continue;
             }
-            int missing = slot.count - probe.count(pick.id);
+            int extra = 0;
+            var localPlayer = net.minecraft.client.Minecraft.getInstance().player;
+            if (localPlayer != null) {
+                extra = cn.furina.recipetree.platform.Platform.get().countExtra(localPlayer, pick.id);
+            }
+            int missing = slot.count - probe.count(pick.id) - extra;
             if (missing > 0) {
                 Platform.get().requestTakeItems(pick.id, missing);
             }

@@ -162,8 +162,10 @@ public final class TreeScreen extends Screen {
             graphics.drawString(font, Component.translatable("recipetree.screen.batch.empty"), x + 4, y + 18, 0xFF909090, false);
         }
         int allY = y + h - 34;
-        graphics.fill(x + 2, allY, x + w - 2, allY + 13, 0xFF2A2A3A);
+        graphics.fill(x + 2, allY, x + w / 2 - 1, allY + 13, 0xFF2A2A3A);
         graphics.drawString(font, Component.translatable("recipetree.screen.batch.all"), x + 4, allY + 3, 0xFFFFFFFF, false);
+        graphics.fill(x + w / 2 + 1, allY, x + w - 2, allY + 13, 0x553A1A1A);
+        graphics.drawString(font, Component.translatable("recipetree.screen.batch.cancel"), x + w / 2 + 4, allY + 3, 0xFFFF9090, false);
         int startY = y + h - 18;
         graphics.fill(x + 2, startY, x + w - 2, startY + 14, 0xFF2F5FA8);
         graphics.drawString(font, Component.translatable("recipetree.screen.batch.start"), x + 4, startY + 3, 0xFFFFFFFF, false);
@@ -417,7 +419,12 @@ public final class TreeScreen extends Screen {
             }
             int allY = canvasY + canvasH - 34;
             if (mouseY >= allY && mouseY < allY + 13) {
-                TreeClient.get().toggleAllBatch();
+                if (mouseX < px + 44) {
+                    TreeClient.get().toggleAllBatch();
+                } else {
+                    CraftExecutor.clearQueue();
+                    TreeClient.feedback("recipetree.msg.cancelled");
+                }
                 return true;
             }
             int startY = canvasY + canvasH - 18;
@@ -474,24 +481,38 @@ public final class TreeScreen extends Screen {
 
     private void startBatch() {
         TreeStore store = TreeClient.get().store();
+        int selected = 0;
+        java.util.Map<String, Integer> needed = new java.util.LinkedHashMap<>();
         for (CraftTree candidate : store.trees) {
             if (!TreeClient.get().batchSelected(candidate.id) || candidate.root == null || candidate.root.target == null) {
                 continue;
             }
+            selected++;
             candidate.root.target.count = store.buildCount(candidate.id);
             TreePlanner.expand(candidate.root, TreeClient.context());
-            queueMissing(candidate.root, new java.util.HashSet<>());
+            queueMissing(candidate.root, new java.util.HashSet<>(), needed);
+        }
+        // one aggregated extraction request per item, instead of one per tree/node
+        for (Map.Entry<String, Integer> entry : needed.entrySet()) {
+            int missing = entry.getValue() - TreeClient.get().probe().count(entry.getKey())
+                    - cn.furina.recipetree.platform.Platform.get().countExtra(
+                            net.minecraft.client.Minecraft.getInstance().player, entry.getKey());
+            if (missing > 0) {
+                cn.furina.recipetree.craft.MaterialRequester.request(entry.getKey(), missing);
+            }
         }
         TreeClient.get().save();
+        TreeClient.feedback("recipetree.msg.started", selected);
+        TreeClient.get().consumeReturnToTree();
         onClose();
     }
 
-    private void queueMissing(TreeNode node, java.util.Set<TreeNode> seen) {
+    private void queueMissing(TreeNode node, java.util.Set<TreeNode> seen, java.util.Map<String, Integer> needed) {
         if (node == null || node.target == null || !seen.add(node)) {
             return;
         }
         for (TreeNode child : node.children) {
-            queueMissing(child, seen);
+            queueMissing(child, seen, needed);
         }
         if (!node.hasRecipe() || node.reusable) {
             return;
@@ -499,7 +520,7 @@ public final class TreeScreen extends Screen {
         if (TreeClient.get().probe().hasAny(node.targets(), node.target.count)) {
             return;
         }
-        MaterialRequester.requestFor(node);
+        needed.merge(node.target.id, node.target.count, Integer::sum);
         CraftExecutor.enqueue(node);
     }
 

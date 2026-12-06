@@ -34,7 +34,7 @@ public final class CraftExecutor {
     private static String pendingOutput;
     private static int pendingDeadline;
     private static Map<Integer, Integer> snapshot = new HashMap<>();
-    private static final java.util.Set<String> AUTO_REQUESTED = new java.util.HashSet<>();
+    private static final java.util.Map<String, Integer> ATTEMPTS = new java.util.HashMap<>();
 
     private CraftExecutor() {
     }
@@ -140,24 +140,44 @@ public final class CraftExecutor {
         if (job == null) {
             return;
         }
+        if (craftingTable && !gridEmpty(menu)) {
+            cooldown = 5;
+            return;
+        }
         if (JeiBridge.get().transfer(job.ref(), menu, true)) {
             snapshot = snapshotCounts(menu, job.itemId());
             pendingOutput = job.itemId();
             pendingDeadline = Math.max(20, config.machineTimeoutSeconds * 20);
-            cooldown = 8;
+            cooldown = 2;
         } else {
-            if (AUTO_REQUESTED.add(job.itemId())) {
+            int attempt = ATTEMPTS.merge(job.itemId(), 1, Integer::sum);
+            if (attempt == 1) {
                 MaterialRequester.requestFor(job.ref());
+                TreeClient.feedback("recipetree.msg.missing", job.itemId());
+            } else if (attempt > 4) {
+                QUEUE.pollFirst();
+                ATTEMPTS.remove(job.itemId());
+                TreeClient.feedback("recipetree.msg.skipped", job.itemId());
             }
-            cooldown = 20;
+            cooldown = attempt > 4 ? 10 : 20;
         }
     }
 
     private static void reset() {
         QUEUE.clear();
-        AUTO_REQUESTED.clear();
+        ATTEMPTS.clear();
         pendingOutput = null;
         snapshot.clear();
+    }
+
+    /** A crafting table can only hold one recipe at a time; never stack two recipes into the grid. */
+    private static boolean gridEmpty(AbstractContainerMenu menu) {
+        for (int i = 1; i <= 9; i++) {
+            if (!menu.getSlot(i).getItem().isEmpty()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static Job nextTreeJob() {

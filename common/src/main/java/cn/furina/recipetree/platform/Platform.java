@@ -31,6 +31,16 @@ public interface Platform {
     /** Ask the server to pull {@code count} of the given item out of nearby containers. */
     void requestTakeItems(String itemId, int count);
 
+    /** Counts the item inside inventory item handlers (backpacks) and worn/offhand containers. */
+    default int countExtra(net.minecraft.world.entity.player.Player player, String itemId) {
+        return 0;
+    }
+
+    /** Pulls the item out of inventory item handlers (backpacks). */
+    default int extractExtra(net.minecraft.world.entity.player.Player player, String itemId, int count) {
+        return 0;
+    }
+
     /** True when using the stack in a crafting recipe leaves a reusable remainder (tools, buckets...). */
     boolean hasCraftingRemainder(net.minecraft.world.item.ItemStack stack);
 

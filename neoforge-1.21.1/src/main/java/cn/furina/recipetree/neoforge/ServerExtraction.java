@@ -17,6 +17,7 @@ public final class ServerExtraction {
         TreeConfig config = NeoConfig.TREE;
         int remaining = Math.min(Math.max(1, count), 4096);
         int range = config.extractRange;
+        remaining -= cn.furina.recipetree.platform.Platform.get().extractExtra(player, itemId, remaining);
         if (config.useSophisticatedItemActions) {
             remaining -= cn.furina.recipetree.compat.SiaHandlers.tryExtract(player, itemId, remaining, range);
         }

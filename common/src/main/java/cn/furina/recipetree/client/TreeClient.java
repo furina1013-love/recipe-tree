@@ -69,8 +69,16 @@ public final class TreeClient {
                     total += stack.getCount();
                 }
             }
+            total += Platform.get().countExtra(player, itemId);
             return total;
         };
+    }
+
+    public static void feedback(String key, Object... args) {
+        var player = Minecraft.getInstance().player;
+        if (player != null) {
+            player.displayClientMessage(net.minecraft.network.chat.Component.translatable(key, args), true);
+        }
     }
 
     public static TreePlanner.Context context() {

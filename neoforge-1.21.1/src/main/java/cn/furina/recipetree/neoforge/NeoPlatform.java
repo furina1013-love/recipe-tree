@@ -64,6 +64,60 @@ public final class NeoPlatform implements Platform {
     }
 
     @Override
+    public int countExtra(net.minecraft.world.entity.player.Player player, String itemId) {
+        int total = 0;
+        for (ItemStack carrier : containers(player)) {
+            net.neoforged.neoforge.items.IItemHandler handler = carrier.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.ITEM);
+            if (handler == null) {
+                continue;
+            }
+            for (int slot = 0; slot < handler.getSlots(); slot++) {
+                ItemStack stack = handler.getStackInSlot(slot);
+                if (!stack.isEmpty() && itemId.equals(itemId(stack.getItem()))) {
+                    total += stack.getCount();
+                }
+            }
+        }
+        return total;
+    }
+
+    @Override
+    public int extractExtra(net.minecraft.world.entity.player.Player player, String itemId, int count) {
+        int remaining = count;
+        for (ItemStack carrier : containers(player)) {
+            if (remaining <= 0) {
+                break;
+            }
+            net.neoforged.neoforge.items.IItemHandler handler = carrier.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.ITEM);
+            if (handler == null) {
+                continue;
+            }
+            for (int slot = 0; slot < handler.getSlots() && remaining > 0; slot++) {
+                ItemStack stack = handler.getStackInSlot(slot);
+                if (stack.isEmpty() || !itemId.equals(itemId(stack.getItem()))) {
+                    continue;
+                }
+                ItemStack extracted = handler.extractItem(slot, remaining, false);
+                if (!extracted.isEmpty()) {
+                    remaining -= extracted.getCount();
+                    if (!player.getInventory().add(extracted)) {
+                        player.drop(extracted, false);
+                    }
+                }
+            }
+        }
+        return count - remaining;
+    }
+
+    private static java.util.List<ItemStack> containers(net.minecraft.world.entity.player.Player player) {
+        java.util.List<ItemStack> stacks = new java.util.ArrayList<>();
+        stacks.addAll(player.getInventory().items);
+        stacks.addAll(player.getInventory().armor);
+        stacks.addAll(player.getInventory().offhand);
+        return stacks;
+    }
+
+    @Override
     public boolean hasCraftingRemainder(ItemStack stack) {
         return stack != null && !stack.isEmpty() && stack.getItem().getCraftingRemainingItem() != null;
     }
