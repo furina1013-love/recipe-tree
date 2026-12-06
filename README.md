@@ -76,12 +76,11 @@ JEI is a required dependency (`side="CLIENT"` in the mod metadata): `15.75.0.244
 | `extractRange` | `10` | Radius for pulling items out of containers |
 | `useSophisticatedItemActions` | `true` | Use 精妙操作 (SIA) restock when installed and range matches |
 | `maxTreeDepth` | `16` | Tree expansion depth limit |
-| `autoCraftAtCraftingTable` | `true` | Auto-craft at crafting tables |
-| `autoMachineCrafting` | `true` | Insert/extract for other machines |
 | `showRecipeTreeButton` | `true` | Recipe-page button |
 | `showBookmarkButton` | `true` | Bookmark-area button |
 | `preferOwnedIngredients` | `true` | Prefer ingredients you already own |
 | `machineTimeoutSeconds` | `30` | Machine job timeout |
+| `configVersion` | `2` | Config schema version (bumped when keys move) |
 
 ## Planning switches
 

@@ -31,6 +31,11 @@ public interface Platform {
     /** Ask the server to pull {@code count} of the given item out of nearby containers. */
     void requestTakeItems(String itemId, int count);
 
+    /** Bulk variant: one packet for many items. */
+    default void requestTakeItems(java.util.Map<String, Integer> items) {
+        items.forEach(this::requestTakeItems);
+    }
+
     /** Counts the item inside inventory item handlers (backpacks) and worn/offhand containers. */
     default int countExtra(net.minecraft.world.entity.player.Player player, String itemId) {
         return 0;

@@ -43,5 +43,11 @@
   "recipetree.msg.switched": "Switched to %s",
   "recipetree.msg.needed": "Still missing %s material type(s)",
   "recipetree.picker.title": "Choose material",
-  "recipetree.picker.hint": "Click an icon; click outside to cancel"
+  "recipetree.picker.hint": "Click an icon; click outside to cancel",
+  "recipetree.node.take": "T",
+  "recipetree.node.craft": "C",
+  "recipetree.node.swap": "S",
+  "recipetree.msg.take_tree": "Requested materials for %s",
+  "recipetree.msg.all_owned": "%s: all materials already owned",
+  "recipetree.msg.queued_tree": "Queued tree: %s"
 }

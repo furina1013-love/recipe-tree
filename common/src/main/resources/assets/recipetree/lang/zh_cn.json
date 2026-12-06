@@ -43,5 +43,11 @@
   "recipetree.msg.switched": "已切换为 %s",
   "recipetree.msg.needed": "还缺 %s 种材料",
   "recipetree.picker.title": "选择材料",
-  "recipetree.picker.hint": "点击图标选择，点空白处取消"
+  "recipetree.picker.hint": "点击图标选择，点空白处取消",
+  "recipetree.node.take": "取",
+  "recipetree.node.craft": "做",
+  "recipetree.node.swap": "换",
+  "recipetree.msg.take_tree": "已请求 %s 的材料",
+  "recipetree.msg.all_owned": "%s：材料已齐",
+  "recipetree.msg.queued_tree": "已入队：%s"
 }

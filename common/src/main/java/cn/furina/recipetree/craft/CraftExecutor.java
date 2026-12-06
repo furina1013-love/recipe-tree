@@ -114,12 +114,6 @@ public final class CraftExecutor {
 
         TreeConfig config = Platform.get().config();
         boolean craftingTable = menu instanceof CraftingMenu;
-        if (craftingTable && !config.autoCraftAtCraftingTable) {
-            return;
-        }
-        if (!craftingTable && !config.autoMachineCrafting) {
-            return;
-        }
 
         Job job = null;
         while (!QUEUE.isEmpty()) {

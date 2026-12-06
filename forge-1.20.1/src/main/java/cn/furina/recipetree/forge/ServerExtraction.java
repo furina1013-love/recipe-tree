@@ -1,6 +1,8 @@
 package cn.furina.recipetree.forge;
 
+import cn.furina.recipetree.compat.SiaHandlers;
 import cn.furina.recipetree.config.TreeConfig;
+import cn.furina.recipetree.platform.Platform;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
@@ -9,30 +11,46 @@ import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.registries.ForgeRegistries;
 
-/** Server side: extracts missing ingredients from containers within the configured radius. */
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
+
+/** Server side: extracts every requested item in one pass over players / containers. */
 public final class ServerExtraction {
 
     private ServerExtraction() {
     }
 
     public static void take(ServerPlayer player, String itemId, int count) {
+        takeAll(player, Map.of(itemId, count));
+    }
+
+    public static void takeAll(ServerPlayer player, Map<String, Integer> requested) {
         TreeConfig config = ForgeConfig.TREE;
-        int remaining = Math.min(Math.max(1, count), 4096);
         int range = config.extractRange;
-        remaining -= cn.furina.recipetree.platform.Platform.get().extractExtra(player, itemId, remaining);
-        if (config.useSophisticatedItemActions) {
-            remaining -= cn.furina.recipetree.compat.SiaHandlers.tryExtract(player, itemId, remaining, range);
+        Map<String, Integer> remaining = new HashMap<>();
+        requested.forEach((id, count) -> {
+            if (id != null && !id.isEmpty() && count > 0) {
+                remaining.put(id, Math.min(count, 4096));
+            }
+        });
+
+        for (Map.Entry<String, Integer> entry : new ArrayList<>(remaining.entrySet())) {
+            int need = entry.getValue();
+            need -= Platform.get().extractExtra(player, entry.getKey(), need);
+            if (need > 0 && config.useSophisticatedItemActions) {
+                need -= SiaHandlers.tryExtract(player, entry.getKey(), need, range);
+            }
+            remaining.put(entry.getKey(), Math.max(0, need));
         }
-        if (remaining <= 0) {
-            return;
-        }
+
         BlockPos center = player.blockPosition();
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
         outer:
         for (int dx = -range; dx <= range; dx++) {
             for (int dy = -range; dy <= range; dy++) {
                 for (int dz = -range; dz <= range; dz++) {
-                    if (remaining <= 0) {
+                    if (remaining.values().stream().noneMatch(v -> v > 0)) {
                         break outer;
                     }
                     cursor.set(center.getX() + dx, center.getY() + dy, center.getZ() + dz);
@@ -47,18 +65,22 @@ public final class ServerExtraction {
                     if (handler == null) {
                         continue;
                     }
-                    for (int slot = 0; slot < handler.getSlots() && remaining > 0; slot++) {
+                    for (int slot = 0; slot < handler.getSlots(); slot++) {
                         ItemStack inSlot = handler.getStackInSlot(slot);
                         if (inSlot.isEmpty()) {
                             continue;
                         }
                         var key = ForgeRegistries.ITEMS.getKey(inSlot.getItem());
-                        if (key == null || !key.toString().equals(itemId)) {
+                        if (key == null) {
                             continue;
                         }
-                        ItemStack extracted = handler.extractItem(slot, remaining, false);
+                        int need = remaining.getOrDefault(key.toString(), 0);
+                        if (need <= 0) {
+                            continue;
+                        }
+                        ItemStack extracted = handler.extractItem(slot, Math.min(need, inSlot.getCount()), false);
                         if (!extracted.isEmpty()) {
-                            remaining -= extracted.getCount();
+                            remaining.put(key.toString(), need - extracted.getCount());
                             player.getInventory().placeItemBackInInventory(extracted);
                         }
                     }

@@ -63,6 +63,11 @@ public final class ForgePlatform implements Platform {
     }
 
     @Override
+    public void requestTakeItems(java.util.Map<String, Integer> items) {
+        ForgeNetwork.sendTakeRequest(items);
+    }
+
+    @Override
     public void requestTakeItems(String itemId, int count) {
         ForgeNetwork.sendTakeRequest(itemId, count);
     }

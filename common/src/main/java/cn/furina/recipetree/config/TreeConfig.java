@@ -18,11 +18,9 @@ public final class TreeConfig {
     /** Hard depth limit for tree expansion. */
     public int maxTreeDepth = 16;
 
-    /** Auto-craft craftable nodes while a crafting table is open. */
-    public boolean autoCraftAtCraftingTable = true;
+    /** Config schema version; bumped when keys move or disappear. */
+    public int configVersion = 2;
 
-    /** Insert ingredients / take results automatically for other machines when their screen is open. */
-    public boolean autoMachineCrafting = true;
 
     /** Show the recipe-tree button on JEI recipe pages. */
     public boolean showRecipeTreeButton = true;

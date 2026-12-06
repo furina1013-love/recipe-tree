@@ -43,19 +43,23 @@ public final class NeoNetwork {
     }
 
     public static void sendTakeRequest(String itemId, int count) {
-        if (net.minecraft.client.Minecraft.getInstance().getConnection() != null) {
-            PacketDistributor.sendToServer(new TakeItemsPayload(itemId, Math.max(1, count)));
+        sendTakeRequest(java.util.Map.of(itemId, Math.max(1, count)));
+    }
+
+    public static void sendTakeRequest(java.util.Map<String, Integer> items) {
+        if (!items.isEmpty() && net.minecraft.client.Minecraft.getInstance().getConnection() != null) {
+            PacketDistributor.sendToServer(new TakeItemsPayload(new java.util.HashMap<>(items)));
         }
     }
 
-    public record TakeItemsPayload(String itemId, int count) implements CustomPacketPayload {
+    public record TakeItemsPayload(java.util.Map<String, Integer> items) implements CustomPacketPayload {
 
         public static final Type<TakeItemsPayload> TYPE = new Type<>(CHANNEL);
 
         public static final StreamCodec<RegistryFriendlyByteBuf, TakeItemsPayload> STREAM_CODEC =
                 StreamCodec.composite(
-                        ByteBufCodecs.STRING_UTF8, TakeItemsPayload::itemId,
-                        ByteBufCodecs.VAR_INT, TakeItemsPayload::count,
+                        ByteBufCodecs.map(java.util.HashMap::new, ByteBufCodecs.STRING_UTF8, ByteBufCodecs.VAR_INT),
+                        TakeItemsPayload::items,
                         TakeItemsPayload::new);
 
         @Override
@@ -66,7 +70,7 @@ public final class NeoNetwork {
         static void handle(TakeItemsPayload payload, IPayloadContext context) {
             context.enqueueWork(() -> {
                 if (context.player() instanceof ServerPlayer player) {
-                    ServerExtraction.take(player, payload.itemId, payload.count);
+                    ServerExtraction.takeAll(player, payload.items());
                 }
             });
         }

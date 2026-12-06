@@ -68,13 +68,12 @@ JEI 的书签页。支持 **Forge 1.20.1** 与 **NeoForge 1.21.1**。
 | `extractRange` | `10` | 取材料半径（也是 SIA 路径使用的半径） |
 | `useSophisticatedItemActions` | `true` | 装了 SIA 时复用它的存储适配器 |
 | `maxTreeDepth` | `16` | 树的最大深度 |
-| `autoCraftAtCraftingTable` | `true` | 工作台自动合成 |
-| `autoMachineCrafting` | `true` | 其它机器自动放料/取结果 |
 | `showRecipeTreeButton` | `true` | JEI 配方页按钮 |
 | `showBookmarkButton` | `true` | 书签区按钮 |
 | `preferOwnedIngredients` | `true` | 优先已拥有的材料 |
 | `matchEquivalentIngredients` | `true` | 同标签材料视为可互换（木板混搭） |
 | `machineTimeoutSeconds` | `30` | 机器等待超时 |
+| `configVersion` | `2` | 配置结构版本（键变更时递增） |
 
 ## 规划开关（在配方树界面）
 

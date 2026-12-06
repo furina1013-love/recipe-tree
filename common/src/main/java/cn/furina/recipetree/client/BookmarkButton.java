@@ -95,7 +95,13 @@ public final class BookmarkButton {
             return false;
         }
         if (isOver(screen, mouseX, mouseY)) {
-            TreeClient.get().requestOpenActive();
+            if (Screen.hasShiftDown()) {
+                TreeClient.get().takeTree(TreeClient.get().activeTree());
+            } else if (Screen.hasControlDown()) {
+                TreeClient.get().craftTree(TreeClient.get().activeTree());
+            } else {
+                TreeClient.get().requestOpenActive();
+            }
             return true;
         }
         var trees = TreeClient.get().store().trees;
@@ -107,7 +113,13 @@ public final class BookmarkButton {
             if (mouseX >= x && mouseX < x + SIZE && mouseY >= iconY && mouseY < iconY + SIZE) {
                 CraftTree tree = trees.get(i);
                 TreeClient.get().store().setActive(tree.id);
-                TreeClient.get().requestOpenActive();
+                if (Screen.hasShiftDown()) {
+                    TreeClient.get().takeTree(tree);
+                } else if (Screen.hasControlDown()) {
+                    TreeClient.get().craftTree(tree);
+                } else {
+                    TreeClient.get().requestOpenActive();
+                }
                 return true;
             }
         }

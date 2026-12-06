@@ -161,6 +161,64 @@ public final class TreeClient {
     }
 
     /** Asks the loader's client tick to (re)open the recipe-tree screen. */
+    /** Pulls every missing leaf of one tree out of nearby storage. */
+    public void takeTree(CraftTree tree) {
+        if (tree == null || tree.root == null) {
+            return;
+        }
+        java.util.Map<String, Integer> needs = new java.util.LinkedHashMap<>();
+        collectNeeds(tree.root, needs, new java.util.HashSet<>());
+        java.util.Map<String, Integer> missingItems = new java.util.LinkedHashMap<>();
+        for (java.util.Map.Entry<String, Integer> entry : needs.entrySet()) {
+            int missing = entry.getValue() - probe().count(entry.getKey());
+            if (missing > 0) {
+                missingItems.put(entry.getKey(), missing);
+            }
+        }
+        if (!missingItems.isEmpty()) {
+            Platform.get().requestTakeItems(missingItems);
+        }
+        int missingTypes = missingItems.size();
+        feedback(missingTypes > 0 ? "recipetree.msg.take_tree" : "recipetree.msg.all_owned", tree.title());
+    }
+
+    /** Queues one whole tree at its configured amount (bookmark Ctrl+click). */
+    public void craftTree(CraftTree tree) {
+        if (tree == null || tree.root == null) {
+            return;
+        }
+        tree.root.target.count = Math.max(1, store.buildCount(tree.id));
+        cn.furina.recipetree.core.TreePlanner.expand(tree.root, context());
+        queueMissing(tree.root, new java.util.HashSet<>());
+        save();
+        feedback("recipetree.msg.queued_tree", tree.title());
+    }
+
+    private void collectNeeds(cn.furina.recipetree.core.TreeNode node, java.util.Map<String, Integer> needs, java.util.Set<cn.furina.recipetree.core.TreeNode> seen) {
+        if (node == null || node.target == null || !seen.add(node)) {
+            return;
+        }
+        for (cn.furina.recipetree.core.TreeNode child : node.children) {
+            collectNeeds(child, needs, seen);
+        }
+        if (!node.hasRecipe() || node.reusable) {
+            needs.merge(node.target.id, node.target.count, Integer::sum);
+        }
+    }
+
+    private void queueMissing(cn.furina.recipetree.core.TreeNode node, java.util.Set<cn.furina.recipetree.core.TreeNode> seen) {
+        if (node == null || node.target == null || !seen.add(node)) {
+            return;
+        }
+        for (cn.furina.recipetree.core.TreeNode child : node.children) {
+            queueMissing(child, seen);
+        }
+        if (!node.hasRecipe() || node.reusable || probe().hasAny(node.targets(), node.target.count)) {
+            return;
+        }
+        cn.furina.recipetree.craft.CraftExecutor.enqueue(node);
+    }
+
     public void requestOpenActive() {
         openRequested = true;
     }

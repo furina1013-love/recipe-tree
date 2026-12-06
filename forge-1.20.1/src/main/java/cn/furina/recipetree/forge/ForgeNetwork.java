@@ -40,20 +40,32 @@ public final class ForgeNetwork {
     }
 
     public static void sendTakeRequest(String itemId, int count) {
-        if (READY && channel != null) {
-            channel.sendToServer(new TakeRequest(itemId, Math.max(1, count)));
+        sendTakeRequest(java.util.Map.of(itemId, Math.max(1, count)));
+    }
+
+    public static void sendTakeRequest(java.util.Map<String, Integer> items) {
+        if (READY && channel != null && !items.isEmpty()) {
+            channel.sendToServer(new TakeRequest(new java.util.HashMap<>(items)));
         }
     }
 
-    public record TakeRequest(String itemId, int count) {
+    public record TakeRequest(java.util.Map<String, Integer> items) {
 
         void encode(FriendlyByteBuf buffer) {
-            buffer.writeUtf(itemId);
-            buffer.writeVarInt(count);
+            buffer.writeVarInt(items.size());
+            items.forEach((id, count) -> {
+                buffer.writeUtf(id);
+                buffer.writeVarInt(count);
+            });
         }
 
         static TakeRequest decode(FriendlyByteBuf buffer) {
-            return new TakeRequest(buffer.readUtf(), buffer.readVarInt());
+            int size = buffer.readVarInt();
+            java.util.Map<String, Integer> map = new java.util.HashMap<>();
+            for (int i = 0; i < size; i++) {
+                map.put(buffer.readUtf(), buffer.readVarInt());
+            }
+            return new TakeRequest(map);
         }
 
         static void handle(TakeRequest request, Supplier<NetworkEvent.Context> supplier) {
@@ -61,7 +73,7 @@ public final class ForgeNetwork {
             context.enqueueWork(() -> {
                 ServerPlayer player = context.getSender();
                 if (player != null) {
-                    ServerExtraction.take(player, request.itemId, request.count);
+                    ServerExtraction.takeAll(player, request.items());
                 }
             });
             context.setPacketHandled(true);

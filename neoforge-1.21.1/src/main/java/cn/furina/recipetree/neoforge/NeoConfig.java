@@ -15,9 +15,8 @@ public final class NeoConfig {
     private static final ModConfigSpec.ConfigValue<List<? extends String>> IGNORED_TYPES;
     private static final ModConfigSpec.IntValue EXTRACT_RANGE;
     private static final ModConfigSpec.BooleanValue USE_SIA;
+    private static final ModConfigSpec.IntValue CONFIG_VERSION;
     private static final ModConfigSpec.IntValue MAX_DEPTH;
-    private static final ModConfigSpec.BooleanValue AUTO_CRAFT_TABLE;
-    private static final ModConfigSpec.BooleanValue AUTO_MACHINE;
     private static final ModConfigSpec.BooleanValue BUTTON_RECIPE;
     private static final ModConfigSpec.BooleanValue BUTTON_BOOKMARK;
     private static final ModConfigSpec.BooleanValue PREFER_OWNED;
@@ -30,14 +29,12 @@ public final class NeoConfig {
                 .defineList("ignoredRecipeTypes", List.of("create:mechanical_crafting"), o -> o instanceof String);
         EXTRACT_RANGE = builder.comment("取材料半径（格）/ Radius for pulling ingredients out of nearby containers")
                 .defineInRange("extractRange", 10, 1, 32);
+        CONFIG_VERSION = builder.comment("配置结构版本（结构变动时会自动升级）/ Config schema version")
+                .defineInRange("configVersion", 2, 1, 99);
         USE_SIA = builder.comment("装了精妙操作时复用其存储适配器取材料（任意半径）/ Use SIA storage adapters when installed")
                 .define("useSophisticatedItemActions", true);
         MAX_DEPTH = builder.comment("配方树最大深度 / Maximum tree depth")
                 .defineInRange("maxTreeDepth", 16, 1, 64);
-        AUTO_CRAFT_TABLE = builder.comment("工作台打开时自动合成可合成的节点 / Auto-craft at open crafting tables")
-                .define("autoCraftAtCraftingTable", true);
-        AUTO_MACHINE = builder.comment("其它机器界面打开时自动放料/取结果 / Auto insert and extract for other machines")
-                .define("autoMachineCrafting", true);
         BUTTON_RECIPE = builder.comment("JEI 配方页显示配方树按钮 / Show the recipe-tree button on JEI recipe pages")
                 .define("showRecipeTreeButton", true);
         BUTTON_BOOKMARK = builder.comment("JEI 书签区显示配方树入口 / Show the button near the JEI bookmark area")
@@ -67,9 +64,8 @@ public final class NeoConfig {
         }
         TREE.extractRange = EXTRACT_RANGE.get();
         TREE.useSophisticatedItemActions = USE_SIA.get();
+        TREE.configVersion = CONFIG_VERSION.get();
         TREE.maxTreeDepth = MAX_DEPTH.get();
-        TREE.autoCraftAtCraftingTable = AUTO_CRAFT_TABLE.get();
-        TREE.autoMachineCrafting = AUTO_MACHINE.get();
         TREE.showRecipeTreeButton = BUTTON_RECIPE.get();
         TREE.showBookmarkButton = BUTTON_BOOKMARK.get();
         TREE.preferOwnedIngredients = PREFER_OWNED.get();
