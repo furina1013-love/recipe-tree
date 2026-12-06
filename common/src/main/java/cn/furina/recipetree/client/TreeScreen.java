@@ -47,6 +47,10 @@ public final class TreeScreen extends Screen {
         if (tree != null && tree.root != null && TreeSelection.node() == null) {
             TreeSelection.select(tree, tree.root);
         }
+        if (tree != null && tree.root != null) {
+            // recompute every level from the root amount so the node counts match the totals panel
+            TreePlanner.expand(tree.root, TreeClient.context());
+        }
         rebuild();
     }
 
