@@ -719,9 +719,17 @@ public final class TreeScreen extends Screen {
             queueMissing(child, seen, needed);
         }
         if (!node.hasRecipe() || node.reusable) {
+            int lack = node.target.count - TreeClient.get().probe().countAny(node.targets());
+            if (lack > 0) {
+                needed.merge(node.target.id, lack, Integer::sum);
+            }
             return;
         }
         if (TreeClient.get().probe().hasAny(node.targets(), node.target.count)) {
+            return;
+        }
+        if (!cn.furina.recipetree.jei.JeiBridge.get().hasTransfer(node.recipe)) {
+            // this recipe cannot be placed automatically (smelting, machine, ...): only pull its inputs
             return;
         }
         needed.merge(node.target.id, node.target.count, Integer::sum);

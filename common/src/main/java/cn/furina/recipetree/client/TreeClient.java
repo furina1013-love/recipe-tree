@@ -255,7 +255,17 @@ public final class TreeClient {
         for (cn.furina.recipetree.core.TreeNode child : node.children) {
             queueMissing(child, seen);
         }
-        if (!node.hasRecipe() || node.reusable || probe().hasAny(node.targets(), node.target.count)) {
+        if (!node.hasRecipe() || node.reusable) {
+            int lack = node.target.count - probe().countAny(node.targets());
+            if (lack > 0) {
+                Platform.get().requestTakeItems(node.target.id, lack);
+            }
+            return;
+        }
+        if (probe().hasAny(node.targets(), node.target.count)) {
+            return;
+        }
+        if (!cn.furina.recipetree.jei.JeiBridge.get().hasTransfer(node.recipe)) {
             return;
         }
         cn.furina.recipetree.craft.CraftExecutor.enqueue(node);

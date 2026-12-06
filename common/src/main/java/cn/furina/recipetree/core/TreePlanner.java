@@ -59,11 +59,21 @@ public final class TreePlanner {
             if (chosen == null) {
                 continue;
             }
+            int amount = Math.max(1, slot.count) * crafts;
             TreeNode child = findChild(previous, chosen.id);
             if (child == null) {
-                child = new TreeNode(new ItemKey(chosen.id, slot.count * crafts));
+                child = new TreeNode(new ItemKey(chosen.id, amount));
+            } else if (next.contains(child)) {
+                // same ingredient in a second slot: add its share, never merge the node with itself
+                child.target.count += amount;
+                for (String id : acceptableFor(slot, chosen, ctx)) {
+                    if (!child.acceptable.contains(id)) {
+                        child.acceptable.add(id);
+                    }
+                }
+                continue;
             } else {
-                child.target = new ItemKey(chosen.id, slot.count * crafts);
+                child.target = new ItemKey(chosen.id, amount);
             }
             child.reusable = slot.reusable;
             child.depth = depth + 1;
