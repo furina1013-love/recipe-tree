@@ -36,6 +36,7 @@ public final class CraftExecutor {
     private static Map<Integer, Integer> snapshot = new HashMap<>();
     private static final java.util.Map<String, Integer> ATTEMPTS = new java.util.HashMap<>();
     private static int gridStuck;
+    private static int resultWarmup;
 
     private CraftExecutor() {
     }
@@ -93,6 +94,10 @@ public final class CraftExecutor {
                 clearTransient();
                 return;
             }
+            if (resultWarmup > 0) {
+                resultWarmup--;
+                return;
+            }
             if (takeOutput(minecraft, screen.getMenu(), pendingOutput)) {
                 reset();
             } else if (--pendingDeadline <= 0) {
@@ -133,6 +138,10 @@ public final class CraftExecutor {
         if (job == null) {
             return;
         }
+        if (!menu.getCarried().isEmpty()) {
+            cooldown = 5;
+            return;
+        }
         if (craftingTable && !gridEmpty(menu)) {
             if (gridStuck++ > 40) {
                 clearGrid(menu);
@@ -146,7 +155,8 @@ public final class CraftExecutor {
             snapshot = snapshotCounts(menu, job.itemId());
             pendingOutput = job.itemId();
             pendingDeadline = Math.max(20, config.machineTimeoutSeconds * 20);
-            cooldown = 2;
+            resultWarmup = 6;
+            cooldown = 4;
         } else {
             int attempt = ATTEMPTS.merge(job.itemId(), 1, Integer::sum);
             if (attempt == 1) {
@@ -164,6 +174,7 @@ public final class CraftExecutor {
     private static void clearTransient() {
         pendingOutput = null;
         snapshot.clear();
+        resultWarmup = 0;
     }
 
     /** Puts a stuck crafting grid back into the inventory so the next recipe can be placed. */
@@ -183,6 +194,7 @@ public final class CraftExecutor {
         QUEUE.clear();
         ATTEMPTS.clear();
         gridStuck = 0;
+        resultWarmup = 0;
         pendingOutput = null;
         snapshot.clear();
     }
