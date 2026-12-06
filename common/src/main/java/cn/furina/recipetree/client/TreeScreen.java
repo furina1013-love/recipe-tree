@@ -107,7 +107,7 @@ public final class TreeScreen extends Screen {
         if (showBatch) {
             drawBatchPanel(graphics, width - 100, canvasY, 88, canvasH);
         } else if (showMaterials) {
-            TreeMaterialsPanel.draw(graphics, font, tree == null ? null : tree.root, width - 100, canvasY, 88, canvasH);
+            TreeMaterialsPanel.draw(graphics, font, tree == null ? null : tree.root, width - 100, canvasY, 88, canvasH, tree == null ? 0xFF4A90D9 : tree.color);
         }
 
         drawSwitches(graphics, mouseX, mouseY);
@@ -148,6 +148,7 @@ public final class TreeScreen extends Screen {
             }
             ItemStack stack = new cn.furina.recipetree.core.ItemKey(job.itemId(), job.count()).stack(1);
             if (!stack.isEmpty()) {
+                graphics.fill(x + 3, line - 1, x + 21, line + 17, tree == null ? 0xFFFFC107 : tree.color);
                 graphics.renderItem(stack, x + 4, line);
             }
             String text = "x" + job.count();
@@ -266,8 +267,6 @@ public final class TreeScreen extends Screen {
         int x = 12;
         drawBarButton(graphics, x, y, Component.translatable("recipetree.screen.expand"), mouseX, mouseY);
         x += BUTTON_W + 4;
-        drawBarButton(graphics, x, y, Component.translatable("recipetree.screen.bookmark"), mouseX, mouseY);
-        x += BUTTON_W + 4;
         drawBarButton(graphics, x, y, Component.translatable("recipetree.screen.materials"), mouseX, mouseY);
         x += BUTTON_W + 4;
         drawBarButton(graphics, x, y, Component.translatable("recipetree.screen.batch"), mouseX, mouseY);
@@ -370,27 +369,20 @@ public final class TreeScreen extends Screen {
                 return true;
             }
             if (mouseX >= 66 && mouseX < 66 + BUTTON_W) {
-                if (tree != null) {
-                    JeiBridge.get().bookmark(tree);
-                }
-                onClose();
-                return true;
-            }
-            if (mouseX >= 120 && mouseX < 120 + BUTTON_W) {
                 showMaterials = !showMaterials;
                 showBatch = false;
                 return true;
             }
-            if (mouseX >= 174 && mouseX < 174 + BUTTON_W) {
+            if (mouseX >= 120 && mouseX < 120 + BUTTON_W) {
                 showBatch = !showBatch;
                 showMaterials = false;
                 return true;
             }
-            if (mouseX >= 228 && mouseX < 228 + BUTTON_W) {
+            if (mouseX >= 174 && mouseX < 174 + BUTTON_W) {
                 startCrafting();
                 return true;
             }
-            if (mouseX >= 282 && mouseX < 282 + BUTTON_W) {
+            if (mouseX >= 228 && mouseX < 228 + BUTTON_W) {
                 onClose();
                 return true;
             }
@@ -467,6 +459,7 @@ public final class TreeScreen extends Screen {
         if (TreeClient.get().probe().hasAny(node.targets(), node.target.count)) {
             return;
         }
+        MaterialRequester.requestFor(node);
         CraftExecutor.enqueue(node);
     }
 

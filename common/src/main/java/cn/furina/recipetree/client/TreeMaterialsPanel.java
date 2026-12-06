@@ -16,7 +16,7 @@ public final class TreeMaterialsPanel {
     private TreeMaterialsPanel() {
     }
 
-    public static void draw(GuiGraphics graphics, Font font, TreeNode root, int x, int y, int width, int height) {
+    public static void draw(GuiGraphics graphics, Font font, TreeNode root, int x, int y, int width, int height, int color) {
         graphics.fill(x, y, x + width, y + height, 0xE0141820);
         graphics.fill(x, y, x + width, y + 1, 0xFF4A90D9);
         graphics.drawString(font, Component.translatable("recipetree.screen.total"), x + 4, y + 4, 0xFFFFFFFF, false);
@@ -36,6 +36,7 @@ public final class TreeMaterialsPanel {
                 continue;
             }
             int owned = TreeClient.get().probe().count(entry.getKey());
+            graphics.fill(x + 3, line - 1, x + 21, line + 17, color);
             graphics.renderItem(stack, x + 4, line);
             String text = String.valueOf(entry.getValue());
             int color = owned >= entry.getValue() ? 0xFF7FE07F : 0xFFFF8080;

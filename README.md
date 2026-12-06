@@ -34,8 +34,9 @@ in a bookmark-like page next to JEI's own bookmarks. Several trees can coexist.
   containers (server-side extraction, radius = `extractRange`). Sneak+left-click on a tree node
   does the same for that node; Ctrl+left-click also queues crafting.
 - **Confirm button** on every recipe page: applies the shown recipe and returns to the editor.
-- **Craft button** in the tree queues every missing material and returns to the world; open a
-  crafting table or machine to let the queue run.
+- **Craft button** in the tree queues every missing material (pulling them through the extraction
+  channel / SIA adapters when needed) and returns to the world; open a crafting table or machine to
+  let the queue run.
 - Clicking a node always opens JEI for that item, so an already chosen recipe can be replaced.
 - **Duplicate ingredients of one recipe are merged**, a right-hand panel lists the total materials
   the tree still needs, and tabs show the root item with a coloured border.

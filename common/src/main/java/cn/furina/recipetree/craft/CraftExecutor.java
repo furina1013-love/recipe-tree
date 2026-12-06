@@ -34,6 +34,7 @@ public final class CraftExecutor {
     private static String pendingOutput;
     private static int pendingDeadline;
     private static Map<Integer, Integer> snapshot = new HashMap<>();
+    private static final java.util.Set<String> AUTO_REQUESTED = new java.util.HashSet<>();
 
     private CraftExecutor() {
     }
@@ -145,12 +146,16 @@ public final class CraftExecutor {
             pendingDeadline = Math.max(20, config.machineTimeoutSeconds * 20);
             cooldown = 8;
         } else {
+            if (AUTO_REQUESTED.add(job.itemId())) {
+                MaterialRequester.requestFor(job.ref());
+            }
             cooldown = 20;
         }
     }
 
     private static void reset() {
         QUEUE.clear();
+        AUTO_REQUESTED.clear();
         pendingOutput = null;
         snapshot.clear();
     }
