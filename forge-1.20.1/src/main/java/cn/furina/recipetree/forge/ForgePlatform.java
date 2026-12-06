@@ -162,7 +162,15 @@ public final class ForgePlatform implements Platform {
         if (id == null || connection == null) {
             return false;
         }
-        connection.send(new net.minecraft.network.protocol.game.ServerboundPlaceRecipePacket(menu.containerId, id, maxItems));
+        net.minecraft.world.level.Level level = net.minecraft.client.Minecraft.getInstance().level;
+        if (level == null) {
+            return false;
+        }
+        net.minecraft.world.item.crafting.Recipe<?> recipe = level.getRecipeManager().byKey(id).orElse(null);
+        if (recipe == null) {
+            return false;
+        }
+        connection.send(new net.minecraft.network.protocol.game.ServerboundPlaceRecipePacket(menu.containerId, recipe, maxItems));
         return true;
     }
 
