@@ -35,6 +35,7 @@ public final class CraftExecutor {
     private static int pendingDeadline;
     private static Map<Integer, Integer> snapshot = new HashMap<>();
     private static final java.util.Map<String, Integer> ATTEMPTS = new java.util.HashMap<>();
+    private static int gridStuck;
 
     private CraftExecutor() {
     }
@@ -89,7 +90,7 @@ public final class CraftExecutor {
 
         if (pendingOutput != null) {
             if (!(minecraft.screen instanceof AbstractContainerScreen<?> screen)) {
-                reset();
+                clearTransient();
                 return;
             }
             if (takeOutput(minecraft, screen.getMenu(), pendingOutput)) {
@@ -102,6 +103,7 @@ public final class CraftExecutor {
         }
 
         if (!(minecraft.screen instanceof AbstractContainerScreen<?> screen)) {
+            clearTransient();
             return;
         }
         if (!JeiBridge.available() || cooldown > 0) {
@@ -132,12 +134,15 @@ public final class CraftExecutor {
             return;
         }
         if (craftingTable && !gridEmpty(menu)) {
+            if (gridStuck++ > 40) {
+                clearGrid(menu);
+                gridStuck = 0;
+            }
             cooldown = 5;
             return;
         }
-        boolean placed = craftingTable
-                && cn.furina.recipetree.platform.Platform.get().placeRecipe(menu, job.ref().recipeId, true);
-        if (placed || JeiBridge.get().transfer(job.ref(), menu, true)) {
+        gridStuck = 0;
+        if (JeiBridge.get().transfer(job.ref(), menu, true)) {
             snapshot = snapshotCounts(menu, job.itemId());
             pendingOutput = job.itemId();
             pendingDeadline = Math.max(20, config.machineTimeoutSeconds * 20);
@@ -156,9 +161,28 @@ public final class CraftExecutor {
         }
     }
 
+    private static void clearTransient() {
+        pendingOutput = null;
+        snapshot.clear();
+    }
+
+    /** Puts a stuck crafting grid back into the inventory so the next recipe can be placed. */
+    private static void clearGrid(AbstractContainerMenu menu) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.player == null) {
+            return;
+        }
+        for (int i = 1; i <= 9; i++) {
+            if (!menu.getSlot(i).getItem().isEmpty()) {
+                menu.clicked(i, 0, ClickType.QUICK_MOVE, minecraft.player);
+            }
+        }
+    }
+
     private static void reset() {
         QUEUE.clear();
         ATTEMPTS.clear();
+        gridStuck = 0;
         pendingOutput = null;
         snapshot.clear();
     }

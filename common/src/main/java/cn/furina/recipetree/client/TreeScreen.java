@@ -257,10 +257,6 @@ public final class TreeScreen extends Screen {
             graphics.fill(x + 12, y, x + 20, y + 8, 0xC0000000);
             graphics.drawString(font, "+", x + 13, y + 1, 0xFF7FE07F, false);
         }
-        if (!pos.node.hasRecipe() && !pos.node.reusable) {
-            graphics.fill(x + 1, y + 1, x + 8, y + 8, 0xC0000000);
-            graphics.drawString(font, "?", x + 2, y + 1, 0xFFFFCC44, false);
-        }
         if (hover) {
             graphics.fill(x, y + TreeLayout.NODE, x + TreeLayout.NODE, y + TreeLayout.NODE + 1, 0xFFFFFFFF);
             drawNodeActions(graphics, pos.node, x, y);
@@ -554,7 +550,6 @@ public final class TreeScreen extends Screen {
         if (pickingNode == null || pickingNode.acceptable == null || pickingNode.acceptable.isEmpty()) {
             return false;
         }
-        graphics.fill(0, 0, width, height, 0x88000000);
         java.util.List<String> ids = pickingNode.acceptable;
         int rows = (ids.size() + PICK_COLS - 1) / PICK_COLS;
         int w = PICK_COLS * 20 + 8;
