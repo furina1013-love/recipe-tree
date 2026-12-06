@@ -493,7 +493,7 @@ public final class TreeScreen extends Screen {
             queueMissing(candidate.root, new java.util.HashSet<>(), needed);
         }
         // one aggregated extraction request per item, instead of one per tree/node
-        for (Map.Entry<String, Integer> entry : needed.entrySet()) {
+        for (java.util.Map.Entry<String, Integer> entry : needed.entrySet()) {
             int missing = entry.getValue() - TreeClient.get().probe().count(entry.getKey())
                     - cn.furina.recipetree.platform.Platform.get().countExtra(
                             net.minecraft.client.Minecraft.getInstance().player, entry.getKey());
