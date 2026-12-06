@@ -32,5 +32,14 @@
   "recipetree.msg.missing": "材料不足，正在请求：%s",
   "recipetree.msg.skipped": "多次重试仍不齐，已跳过：%s",
   "recipetree.msg.take": "正在取 %s 的材料",
-  "recipetree.msg.queued": "已加入制作队列：%s"
+  "recipetree.msg.queued": "已加入制作队列：%s",
+  "recipetree.screen.stop": "停止",
+  "recipetree.hint.left": "左键：选择/更换配方",
+  "recipetree.hint.shift": "Shift+左键：取材料",
+  "recipetree.hint.ctrl": "Ctrl+左键：取料并制作",
+  "recipetree.hint.middle": "中键：单独入队",
+  "recipetree.hint.right": "右键：展开/折叠",
+  "recipetree.hint.shift_right": "Shift+右键：移除分支",
+  "recipetree.msg.switched": "已切换为 %s",
+  "recipetree.msg.needed": "还缺 %s 种材料"
 }

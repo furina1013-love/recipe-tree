@@ -41,6 +41,11 @@ public interface Platform {
         return 0;
     }
 
+    /** Places a vanilla crafting recipe like the recipe book does; loaders without support return false. */
+    default boolean placeRecipe(net.minecraft.world.inventory.AbstractContainerMenu menu, String recipeId, boolean maxItems) {
+        return false;
+    }
+
     /** True when using the stack in a crafting recipe leaves a reusable remainder (tools, buckets...). */
     boolean hasCraftingRemainder(net.minecraft.world.item.ItemStack stack);
 

@@ -134,9 +134,6 @@ public final class CraftExecutor {
             }
             QUEUE.pollFirst();
         }
-        if (job == null && craftingTable) {
-            job = nextTreeJob();
-        }
         if (job == null) {
             return;
         }
@@ -144,7 +141,9 @@ public final class CraftExecutor {
             cooldown = 5;
             return;
         }
-        if (JeiBridge.get().transfer(job.ref(), menu, true)) {
+        boolean placed = craftingTable
+                && cn.furina.recipetree.platform.Platform.get().placeRecipe(menu, job.ref().recipeId, true);
+        if (placed || JeiBridge.get().transfer(job.ref(), menu, true)) {
             snapshot = snapshotCounts(menu, job.itemId());
             pendingOutput = job.itemId();
             pendingDeadline = Math.max(20, config.machineTimeoutSeconds * 20);
@@ -153,11 +152,11 @@ public final class CraftExecutor {
             int attempt = ATTEMPTS.merge(job.itemId(), 1, Integer::sum);
             if (attempt == 1) {
                 MaterialRequester.requestFor(job.ref());
-                TreeClient.feedback("recipetree.msg.missing", job.itemId());
+                TreeClient.feedback("recipetree.msg.missing", nameOf(job.itemId()));
             } else if (attempt > 4) {
                 QUEUE.pollFirst();
                 ATTEMPTS.remove(job.itemId());
-                TreeClient.feedback("recipetree.msg.skipped", job.itemId());
+                TreeClient.feedback("recipetree.msg.skipped", nameOf(job.itemId()));
             }
             cooldown = attempt > 4 ? 10 : 20;
         }
@@ -171,6 +170,10 @@ public final class CraftExecutor {
     }
 
     /** A crafting table can only hold one recipe at a time; never stack two recipes into the grid. */
+    private static String nameOf(String itemId) {
+        return new cn.furina.recipetree.core.ItemKey(itemId, 1).displayName();
+    }
+
     private static boolean gridEmpty(AbstractContainerMenu menu) {
         for (int i = 1; i <= 9; i++) {
             if (!menu.getSlot(i).getItem().isEmpty()) {

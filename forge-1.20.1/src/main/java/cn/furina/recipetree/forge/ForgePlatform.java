@@ -152,6 +152,21 @@ public final class ForgePlatform implements Platform {
         return handlers;
     }
     @Override
+    public boolean placeRecipe(net.minecraft.world.inventory.AbstractContainerMenu menu, String recipeId, boolean maxItems) {
+        if (recipeId == null || recipeId.isEmpty()) {
+            return false;
+        }
+        ResourceLocation id = parseId(recipeId);
+        net.minecraft.client.multiplayer.ClientPacketListener connection =
+                net.minecraft.client.Minecraft.getInstance().getConnection();
+        if (id == null || connection == null) {
+            return false;
+        }
+        connection.send(new net.minecraft.network.protocol.game.ServerboundPlaceRecipePacket(menu.containerId, id, maxItems));
+        return true;
+    }
+
+    @Override
     public boolean hasCraftingRemainder(ItemStack stack) {
         return stack != null && !stack.isEmpty() && !stack.getCraftingRemainingItem().isEmpty();
     }

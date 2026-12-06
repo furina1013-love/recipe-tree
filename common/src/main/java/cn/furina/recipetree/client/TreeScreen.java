@@ -34,6 +34,8 @@ public final class TreeScreen extends Screen {
     private boolean showMaterials = true;
     private boolean showBatch;
     private TreeLayout.NodePos hovered;
+    private int lastMouseX;
+    private int lastMouseY;
 
     public TreeScreen(@Nullable CraftTree tree) {
         super(Component.translatable("recipetree.screen.title"));
@@ -76,6 +78,8 @@ public final class TreeScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        this.lastMouseX = mouseX;
+        this.lastMouseY = mouseY;
         super.render(graphics, mouseX, mouseY, partialTick);
         graphics.fill(0, 0, width, height, 0xD0101018);
         drawTabs(graphics);
@@ -115,6 +119,13 @@ public final class TreeScreen extends Screen {
 
         if (hovered != null && hovered.node.target != null) {
             graphics.renderTooltip(font, hovered.node.target.stack(1), mouseX, mouseY);
+            String[] hints = {"recipetree.hint.left", "recipetree.hint.shift", "recipetree.hint.ctrl",
+                    "recipetree.hint.middle", "recipetree.hint.right", "recipetree.hint.shift_right"};
+            int hintY = height - 92;
+            for (String key : hints) {
+                graphics.drawString(font, Component.translatable(key), 12, hintY, 0xFFA8A8B8, false);
+                hintY += 10;
+            }
         }
     }
 
@@ -238,6 +249,10 @@ public final class TreeScreen extends Screen {
             graphics.renderItem(pos.node.target.stack(1), x + 2, y + 2);
             drawCount(graphics, pos.node.target.count, x, y);
         }
+        if (pos.node.acceptable != null && pos.node.acceptable.size() > 1) {
+            graphics.fill(x + 12, y, x + 20, y + 8, 0xC0000000);
+            graphics.drawString(font, "+", x + 13, y + 1, 0xFF7FE07F, false);
+        }
         if (!pos.node.hasRecipe() && !pos.node.reusable) {
             graphics.fill(x + 13, y + 11, x + 19, y + 17, 0xC0000000);
             graphics.drawString(font, "?", x + 14, y + 11, 0xFFFFCC44, false);
@@ -280,6 +295,8 @@ public final class TreeScreen extends Screen {
         drawBarButton(graphics, x, y, Component.translatable("recipetree.screen.batch"), mouseX, mouseY);
         x += BUTTON_W + 4;
         drawBarButton(graphics, x, y, Component.translatable("recipetree.screen.craft"), mouseX, mouseY);
+        x += BUTTON_W + 4;
+        drawBarButton(graphics, x, y, Component.translatable("recipetree.screen.stop"), mouseX, mouseY);
         x += BUTTON_W + 4;
         drawBarButton(graphics, x, y, Component.translatable("recipetree.screen.close"), mouseX, mouseY);
         TreeNode current = TreeSelection.node();
@@ -391,6 +408,11 @@ public final class TreeScreen extends Screen {
                 return true;
             }
             if (mouseX >= 228 && mouseX < 228 + BUTTON_W) {
+                CraftExecutor.clearQueue();
+                TreeClient.feedback("recipetree.msg.cancelled");
+                return true;
+            }
+            if (mouseX >= 282 && mouseX < 282 + BUTTON_W) {
                 onClose();
                 return true;
             }
@@ -440,8 +462,38 @@ public final class TreeScreen extends Screen {
         return node.target == null ? "?" : node.target.displayName();
     }
 
+    private boolean overPlus(TreeLayout.NodePos pos) {
+        int canvasX = 12;
+        int canvasY = TAB_H + 16;
+        int sideWidth = (showMaterials || showBatch) ? 100 : 0;
+        int canvasW = width - 24 - sideWidth;
+        int originX = canvasX + canvasW / 2 - Math.max(layout.width, 1) / 2 + panX;
+        int originY = canvasY + 10 + panY;
+        int px = originX + pos.x;
+        int py = originY + pos.y;
+        return lastMouseX >= px + 12 && lastMouseX < px + 20 && lastMouseY >= py && lastMouseY < py + 8;
+    }
+
+    private void cycleAcceptable(TreeNode node) {
+        java.util.List<String> ids = node.acceptable;
+        int index = ids.indexOf(node.target.id);
+        String next = ids.get((index + 1) % ids.size());
+        node.target = new cn.furina.recipetree.core.ItemKey(next, Math.max(1, node.target.count));
+        node.recipe = null;
+        node.children.clear();
+        TreePlanner.resolveSingle(node, TreeClient.context());
+        TreePlanner.expand(node, TreeClient.context());
+        rebuild();
+        TreeClient.get().save();
+        TreeClient.feedback("recipetree.msg.switched", node.target.displayName());
+    }
+
     private void onNodeClick(TreeLayout.NodePos pos, int button) {
         TreeSelection.select(tree, pos.node);
+        if (button == 0 && pos.node.acceptable != null && pos.node.acceptable.size() > 1 && overPlus(pos)) {
+            cycleAcceptable(pos.node);
+            return;
+        }
         if (button == 2) {
             CraftExecutor.enqueue(pos.node);
             showBatch = true;
@@ -499,13 +551,18 @@ public final class TreeScreen extends Screen {
             queueMissing(candidate.root, new java.util.HashSet<>(), needed);
         }
         // one aggregated extraction request per item, instead of one per tree/node
+        int stillMissing = 0;
         for (java.util.Map.Entry<String, Integer> entry : needed.entrySet()) {
             int missing = entry.getValue() - TreeClient.get().probe().count(entry.getKey())
                     - cn.furina.recipetree.platform.Platform.get().countExtra(
                             net.minecraft.client.Minecraft.getInstance().player, entry.getKey());
             if (missing > 0) {
                 cn.furina.recipetree.craft.MaterialRequester.request(entry.getKey(), missing);
+                stillMissing++;
             }
+        }
+        if (stillMissing > 0) {
+            TreeClient.feedback("recipetree.msg.needed", stillMissing);
         }
         TreeClient.get().save();
         TreeClient.feedback("recipetree.msg.started", selected);

@@ -32,5 +32,14 @@
   "recipetree.msg.missing": "Missing materials, requesting: %s",
   "recipetree.msg.skipped": "Skipped after retries: %s",
   "recipetree.msg.take": "Taking materials for %s",
-  "recipetree.msg.queued": "Queued for crafting: %s"
+  "recipetree.msg.queued": "Queued for crafting: %s",
+  "recipetree.screen.stop": "Stop",
+  "recipetree.hint.left": "Left: choose/change recipe",
+  "recipetree.hint.shift": "Shift+Left: take materials",
+  "recipetree.hint.ctrl": "Ctrl+Left: take + craft",
+  "recipetree.hint.middle": "Middle: queue this node",
+  "recipetree.hint.right": "Right: expand/collapse",
+  "recipetree.hint.shift_right": "Shift+Right: remove branch",
+  "recipetree.msg.switched": "Switched to %s",
+  "recipetree.msg.needed": "Still missing %s material type(s)"
 }
