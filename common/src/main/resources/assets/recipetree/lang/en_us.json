@@ -23,5 +23,7 @@
   "recipetree.switch.ignore": "Ignore auto recipes",
   "recipetree.switch.on": "ON",
   "recipetree.switch.off": "OFF",
-  "recipetree.screen.craft": "Craft"
+  "recipetree.screen.craft": "Craft",
+  "recipetree.screen.batch.all": "Select all",
+  "recipetree.screen.batch.start": "Start crafting"
 }

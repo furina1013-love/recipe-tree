@@ -38,6 +38,7 @@ in a bookmark-like page next to JEI's own bookmarks. Several trees can coexist.
   channel / SIA adapters when needed) and returns to the world; open a crafting table or machine to
   let the queue run.
 - Clicking a node always opens JEI for that item, so an already chosen recipe can be replaced.
+- **Batch crafting**: pick some or all saved trees in the batch panel and set how many of each tree to craft; the mod re-expands each tree at that amount, pulls missing materials automatically and queues the jobs.
 - **Duplicate ingredients of one recipe are merged**, a right-hand panel lists the total materials
   the tree still needs, and tabs show the root item with a coloured border.
 - Config comments are bilingual (Chinese first).

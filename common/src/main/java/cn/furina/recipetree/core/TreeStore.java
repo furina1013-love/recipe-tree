@@ -9,6 +9,7 @@ public final class TreeStore {
     public List<CraftTree> trees = new ArrayList<>();
     public String activeId;
     public TreeSettings settings = new TreeSettings();
+    public java.util.Map<String, Integer> buildCounts = new java.util.HashMap<>();
 
     public CraftTree active() {
         if (trees.isEmpty()) {
@@ -57,6 +58,15 @@ public final class TreeStore {
 
     public boolean isEmpty() {
         return trees.isEmpty();
+    }
+
+    public int buildCount(String treeId) {
+        Integer value = buildCounts.get(treeId);
+        return value == null ? 1 : Math.max(1, value);
+    }
+
+    public void setBuildCount(String treeId, int count) {
+        buildCounts.put(treeId, Math.max(1, count));
     }
 
     public TreeSettings settings() {

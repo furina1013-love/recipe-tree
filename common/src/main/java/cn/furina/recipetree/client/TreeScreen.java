@@ -140,27 +140,33 @@ public final class TreeScreen extends Screen {
         graphics.fill(x, y, x + w, y + h, 0xE0141820);
         graphics.fill(x, y, x + w, y + 1, 0xFFFFC107);
         graphics.drawString(font, Component.translatable("recipetree.screen.batch"), x + 4, y + 4, 0xFFFFFFFF, false);
+        var store = TreeClient.get().store();
         int line = y + 16;
-        int count = 0;
-        for (CraftExecutor.Job job : CraftExecutor.snapshot()) {
-            if (line + 18 > y + h - 2) {
+        for (CraftTree candidate : store.trees) {
+            if (line + 20 > y + h - 52) {
                 break;
             }
-            ItemStack stack = new cn.furina.recipetree.core.ItemKey(job.itemId(), job.count()).stack(1);
-            if (!stack.isEmpty()) {
-                graphics.fill(x + 3, line - 1, x + 21, line + 17, tree == null ? 0xFFFFC107 : tree.color);
-                graphics.renderItem(stack, x + 4, line);
+            boolean selected = TreeClient.get().batchSelected(candidate.id);
+            graphics.fill(x + 3, line + 2, x + 11, line + 10, selected ? 0xFF7FE07F : 0xFF404048);
+            graphics.fill(x + 13, line, x + 31, line + 18, candidate.color);
+            if (candidate.root != null && candidate.root.target != null) {
+                graphics.renderItem(candidate.root.target.stack(1), x + 14, line + 1);
             }
-            String text = "x" + job.count();
-            graphics.drawString(font, text, x + w - 6 - font.width(text), line + 10, 0xFFFFFFFF, true);
-            line += 18;
-            count++;
+            String amount = "x" + store.buildCount(candidate.id);
+            graphics.drawString(font, amount, x + w - 28 - font.width(amount), line + 5, 0xFFFFFFFF, false);
+            graphics.drawString(font, "-", x + w - 26, line + 4, 0xFFAAAAAA, false);
+            graphics.drawString(font, "+", x + w - 10, line + 4, 0xFFAAAAAA, false);
+            line += 20;
         }
-        if (count == 0) {
+        if (store.trees.isEmpty()) {
             graphics.drawString(font, Component.translatable("recipetree.screen.batch.empty"), x + 4, y + 18, 0xFF909090, false);
         }
-        int by = y + h - 18;
-        graphics.drawString(font, Component.translatable("recipetree.screen.batch.clear"), x + 4, by, 0xFFFF8080, false);
+        int allY = y + h - 34;
+        graphics.fill(x + 2, allY, x + w - 2, allY + 13, 0xFF2A2A3A);
+        graphics.drawString(font, Component.translatable("recipetree.screen.batch.all"), x + 4, allY + 3, 0xFFFFFFFF, false);
+        int startY = y + h - 18;
+        graphics.fill(x + 2, startY, x + w - 2, startY + 14, 0xFF2F5FA8);
+        graphics.drawString(font, Component.translatable("recipetree.screen.batch.start"), x + 4, startY + 3, 0xFFFFFFFF, false);
     }
 
     private void drawSwitches(GuiGraphics graphics, int mouseX, int mouseY) {
@@ -388,9 +394,35 @@ public final class TreeScreen extends Screen {
             }
         }
 
-        if (showBatch && mouseX >= width - 100 && mouseX < width - 12 && mouseY >= canvasY && mouseY < canvasY + canvasH - 18) {
-            if (mouseY >= canvasY + canvasH - 20 && mouseY <= canvasY + canvasH - 6) {
-                CraftExecutor.clearQueue();
+        if (showBatch && mouseX >= width - 100 && mouseX < width - 12 && mouseY >= canvasY && mouseY < canvasY + canvasH) {
+            int px = width - 100;
+            int line = canvasY + 16;
+            for (CraftTree candidate : store.trees) {
+                if (line + 20 > canvasY + canvasH - 52) {
+                    break;
+                }
+                if (mouseY >= line && mouseY < line + 20) {
+                    if (mouseX >= px + 60 && mouseX < px + 70) {
+                        store.setBuildCount(candidate.id, store.buildCount(candidate.id) - 1);
+                        TreeClient.get().save();
+                    } else if (mouseX >= px + 76) {
+                        store.setBuildCount(candidate.id, store.buildCount(candidate.id) + 1);
+                        TreeClient.get().save();
+                    } else {
+                        TreeClient.get().toggleBatch(candidate.id);
+                    }
+                    return true;
+                }
+                line += 20;
+            }
+            int allY = canvasY + canvasH - 34;
+            if (mouseY >= allY && mouseY < allY + 13) {
+                TreeClient.get().toggleAllBatch();
+                return true;
+            }
+            int startY = canvasY + canvasH - 18;
+            if (mouseY >= startY && mouseY < startY + 14) {
+                startBatch();
                 return true;
             }
         }
@@ -435,13 +467,21 @@ public final class TreeScreen extends Screen {
         }
     }
 
-    /** Queue every missing leaf of the tree and return to the world so the player can open a table. */
+    /** Crafts every selected tree at its configured amount and returns to the world. */
     private void startCrafting() {
-        if (tree == null || tree.root == null) {
-            onClose();
-            return;
+        startBatch();
+    }
+
+    private void startBatch() {
+        TreeStore store = TreeClient.get().store();
+        for (CraftTree candidate : store.trees) {
+            if (!TreeClient.get().batchSelected(candidate.id) || candidate.root == null || candidate.root.target == null) {
+                continue;
+            }
+            candidate.root.target.count = store.buildCount(candidate.id);
+            TreePlanner.expand(candidate.root, TreeClient.context());
+            queueMissing(candidate.root, new java.util.HashSet<>());
         }
-        queueMissing(tree.root, new java.util.HashSet<>());
         TreeClient.get().save();
         onClose();
     }

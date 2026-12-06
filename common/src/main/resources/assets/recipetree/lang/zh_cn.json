@@ -23,5 +23,7 @@
   "recipetree.switch.ignore": "忽略自动配方",
   "recipetree.switch.on": "开",
   "recipetree.switch.off": "关",
-  "recipetree.screen.craft": "合成"
+  "recipetree.screen.craft": "合成",
+  "recipetree.screen.batch.all": "全选 / 全不选",
+  "recipetree.screen.batch.start": "开始制作"
 }

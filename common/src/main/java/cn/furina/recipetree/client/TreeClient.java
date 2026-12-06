@@ -25,6 +25,7 @@ public final class TreeClient {
     private Path storageFile;
     private boolean openRequested;
     private boolean returnToTree;
+    private final java.util.Set<String> batchExcluded = new java.util.HashSet<>();
 
     private TreeClient() {
     }
@@ -154,6 +155,35 @@ public final class TreeClient {
     /** Asks the loader's client tick to (re)open the recipe-tree screen. */
     public void requestOpenActive() {
         openRequested = true;
+    }
+
+    public boolean batchSelected(String treeId) {
+        return !batchExcluded.contains(treeId);
+    }
+
+    public void toggleBatch(String treeId) {
+        if (!batchExcluded.remove(treeId)) {
+            batchExcluded.add(treeId);
+        }
+    }
+
+    public boolean allSelected() {
+        for (var tree : store.trees) {
+            if (batchExcluded.contains(tree.id)) {
+                return false;
+            }
+        }
+        return !store.trees.isEmpty();
+    }
+
+    public void toggleAllBatch() {
+        if (allSelected()) {
+            for (var tree : store.trees) {
+                batchExcluded.add(tree.id);
+            }
+        } else {
+            batchExcluded.clear();
+        }
     }
 
     public boolean takeOpenRequest() {
