@@ -39,8 +39,8 @@ public final class TreeMaterialsPanel {
             graphics.fill(x + 3, line - 1, x + 21, line + 17, color);
             graphics.renderItem(stack, x + 4, line);
             String text = String.valueOf(entry.getValue());
-            int color = owned >= entry.getValue() ? 0xFF7FE07F : 0xFFFF8080;
-            graphics.drawString(font, text, x + width - 6 - font.width(text), line + 10, color, true);
+            int textColor = owned >= entry.getValue() ? 0xFF7FE07F : 0xFFFF8080;
+            graphics.drawString(font, text, x + width - 6 - font.width(text), line + 10, textColor, true);
             line += 18;
             shown++;
         }
