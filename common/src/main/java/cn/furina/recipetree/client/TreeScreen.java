@@ -793,35 +793,50 @@ public final class TreeScreen extends Screen {
         }
     }
 
-    /** Batch panel: wheel = +-1, Shift = +-16, Ctrl = x2 / div2. */
-    @Override
+    /**
+     * Batch panel: wheel = +-1, Shift = +-16, Ctrl = x2 / div2.
+     *
+     * <p>1.20.1 calls {@code mouseScrolled(x, y, delta)} while 1.21 calls
+     * {@code mouseScrolled(x, y, scrollX, scrollY)}, so both are declared without
+     * {@code @Override}: whichever matches the running version is the real override and the
+     * other one is simply never called.
+     */
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
-        if (showBatch && mouseX >= width - 100 && mouseX < width - 12 && delta != 0) {
-            int canvasY = TAB_H + 16;
-            int canvasH = height - canvasY - 58;
-            int line = canvasY + 16;
-            for (CraftTree candidate : TreeClient.get().store().trees) {
-                if (line + 20 > canvasY + canvasH - 52) {
-                    break;
-                }
-                if (mouseY >= line && mouseY < line + 20) {
-                    int current = TreeClient.get().store().buildCount(candidate.id);
-                    int next;
-                    if (Screen.hasControlDown()) {
-                        next = delta > 0 ? current * 2 : Math.max(1, current / 2);
-                    } else if (Screen.hasShiftDown()) {
-                        next = current + (delta > 0 ? 16 : -16);
-                    } else {
-                        next = current + (delta > 0 ? 1 : -1);
-                    }
-                    TreeClient.get().store().setBuildCount(candidate.id, Math.max(1, Math.min(9999, next)));
-                    TreeClient.get().save();
-                    return true;
-                }
-                line += 20;
-            }
+        return scrollBatch(mouseX, mouseY, delta);
+    }
+
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        return scrollBatch(mouseX, mouseY, scrollY != 0 ? scrollY : scrollX);
+    }
+
+    private boolean scrollBatch(double mouseX, double mouseY, double delta) {
+        if (!showBatch || delta == 0 || mouseX < width - 100 || mouseX >= width - 12) {
+            return false;
         }
-        return super.mouseScrolled(mouseX, mouseY, delta);
+        int canvasY = TAB_H + 16;
+        int canvasH = height - canvasY - 58;
+        int line = canvasY + 16;
+        for (CraftTree candidate : TreeClient.get().store().trees) {
+            if (line + 20 > canvasY + canvasH - 52) {
+                break;
+            }
+            if (mouseY >= line && mouseY < line + 20) {
+                int current = TreeClient.get().store().buildCount(candidate.id);
+                int next;
+                if (Screen.hasControlDown()) {
+                    next = delta > 0 ? current * 2 : Math.max(1, current / 2);
+                } else if (Screen.hasShiftDown()) {
+                    next = current + (delta > 0 ? 16 : -16);
+                } else {
+                    next = current + (delta > 0 ? 1 : -1);
+                }
+                TreeClient.get().store().setBuildCount(candidate.id, Math.max(1, Math.min(9999, next)));
+                TreeClient.get().save();
+                return true;
+            }
+            line += 20;
+        }
+        return false;
     }
 
     @Override
