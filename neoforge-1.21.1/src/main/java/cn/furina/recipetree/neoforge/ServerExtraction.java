@@ -138,11 +138,11 @@ public final class ServerExtraction {
                 if (stack.isEmpty()) {
                     continue;
                 }
-                var key = ForgeRegistries.ITEMS.getKey(stack.getItem());
-                if (key == null || !result.containsKey(key.toString())) {
+                String key = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+                if (!result.containsKey(key)) {
                     continue;
                 }
-                result.merge(key.toString(), stack.getCount(), Integer::sum);
+                result.merge(key, stack.getCount(), Integer::sum);
             }
         }
         return result;
