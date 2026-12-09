@@ -151,24 +151,14 @@ public final class TreePlanner {
         return merged;
     }
 
-    /** Flattened "what do I still need" list (item id -> total amount) for the whole tree. */
+    /** Flattened gross cost of the whole tree (item id -> amount), leftover-aware. */
     public static java.util.Map<String, Integer> totalMaterials(TreeNode root) {
-        java.util.LinkedHashMap<String, Integer> totals = new java.util.LinkedHashMap<>();
-        collectTotals(root, 1, totals, new java.util.HashSet<>());
-        return totals;
+        return TreePlan.of(root, null).total;
     }
 
-    private static void collectTotals(TreeNode node, int multiplier, java.util.Map<String, Integer> totals, Set<TreeNode> seen) {
-        if (node == null || node.target == null || !seen.add(node)) {
-            return;
-        }
-        if (!node.hasRecipe() || node.reusable) {
-            totals.merge(node.target.id, Math.max(1, node.target.count) * Math.max(1, multiplier), Integer::sum);
-            return;
-        }
-        for (TreeNode child : node.children) {
-            collectTotals(child, 1, totals, seen);
-        }
+    /** Leftover-aware plan for the current inventory. */
+    public static TreePlan plan(TreeNode root, InventoryProbe probe) {
+        return TreePlan.of(root, probe);
     }
 
     private static TreeNode findChild(List<TreeNode> previous, String id) {

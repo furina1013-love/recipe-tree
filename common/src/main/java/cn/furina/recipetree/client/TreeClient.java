@@ -248,27 +248,27 @@ public final class TreeClient {
         }
     }
 
-    private void queueMissing(cn.furina.recipetree.core.TreeNode node, java.util.Set<cn.furina.recipetree.core.TreeNode> seen) {
-        if (node == null || node.target == null || !seen.add(node)) {
+    private void queueMissing(cn.furina.recipetree.core.TreeNode node, java.util.Set<cn.furina.recipetree.core.TreeNode> unused) {
+        if (node == null || node.target == null) {
             return;
         }
-        for (cn.furina.recipetree.core.TreeNode child : node.children) {
-            queueMissing(child, seen);
+        cn.furina.recipetree.core.TreePlan plan =
+                cn.furina.recipetree.core.TreePlan.of(node, probe());
+        if (!plan.missing.isEmpty()) {
+            Platform.get().requestTakeItems(new java.util.LinkedHashMap<>(plan.missing));
+            scheduleMissingCheck(plan.missing);
         }
-        if (!node.hasRecipe() || node.reusable) {
-            int lack = node.target.count - probe().countAny(node.targets());
-            if (lack > 0) {
-                Platform.get().requestTakeItems(node.target.id, lack);
+        for (cn.furina.recipetree.core.TreeNode craft : plan.order) {
+            int crafts = plan.crafts.getOrDefault(craft, 0);
+            if (crafts <= 0 || craft.reusable || craft.recipe == null) {
+                continue;
             }
-            return;
+            if (!cn.furina.recipetree.jei.JeiBridge.get().hasTransfer(craft.recipe)) {
+                continue;
+            }
+            int output = Math.max(1, craft.recipe.outputCount);
+            cn.furina.recipetree.craft.CraftExecutor.enqueue(craft.target.id, crafts * output, craft.recipe, craft.targets());
         }
-        if (probe().hasAny(node.targets(), node.target.count)) {
-            return;
-        }
-        if (!cn.furina.recipetree.jei.JeiBridge.get().hasTransfer(node.recipe)) {
-            return;
-        }
-        cn.furina.recipetree.craft.CraftExecutor.enqueue(node);
     }
 
     public void requestOpenActive() {

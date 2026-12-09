@@ -711,29 +711,26 @@ public final class TreeScreen extends Screen {
         onClose();
     }
 
-    private void queueMissing(TreeNode node, java.util.Set<TreeNode> seen, java.util.Map<String, Integer> needed) {
-        if (node == null || node.target == null || !seen.add(node)) {
+    /** Builds the leftover-aware plan and queues every craft in dependency order. */
+    private void queueMissing(TreeNode root, java.util.Set<TreeNode> unused, java.util.Map<String, Integer> needed) {
+        if (root == null || root.target == null) {
             return;
         }
-        for (TreeNode child : node.children) {
-            queueMissing(child, seen, needed);
+        cn.furina.recipetree.core.TreePlan plan = cn.furina.recipetree.core.TreePlan.of(root, TreeClient.get().probe());
+        for (java.util.Map.Entry<String, Integer> entry : plan.missing.entrySet()) {
+            needed.merge(entry.getKey(), entry.getValue(), Integer::sum);
         }
-        if (!node.hasRecipe() || node.reusable) {
-            int lack = node.target.count - TreeClient.get().probe().countAny(node.targets());
-            if (lack > 0) {
-                needed.merge(node.target.id, lack, Integer::sum);
+        for (TreeNode node : plan.order) {
+            int crafts = plan.crafts.getOrDefault(node, 0);
+            if (crafts <= 0 || node.reusable || node.recipe == null) {
+                continue;
             }
-            return;
+            if (!cn.furina.recipetree.jei.JeiBridge.get().hasTransfer(node.recipe)) {
+                continue;
+            }
+            int output = Math.max(1, node.recipe.outputCount);
+            CraftExecutor.enqueue(node.target.id, crafts * output, node.recipe, node.targets());
         }
-        if (TreeClient.get().probe().hasAny(node.targets(), node.target.count)) {
-            return;
-        }
-        if (!cn.furina.recipetree.jei.JeiBridge.get().hasTransfer(node.recipe)) {
-            // this recipe cannot be placed automatically (smelting, machine, ...): only pull its inputs
-            return;
-        }
-        needed.merge(node.target.id, node.target.count, Integer::sum);
-        CraftExecutor.enqueue(node);
     }
 
     @Override

@@ -1,7 +1,7 @@
 package cn.furina.recipetree.client;
 
 import cn.furina.recipetree.core.ItemKey;
-import cn.furina.recipetree.core.TreePlanner;
+import cn.furina.recipetree.core.TreePlan;
 import cn.furina.recipetree.core.TreeNode;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -24,7 +24,8 @@ public final class TreeMaterialsPanel {
         if (root == null) {
             return;
         }
-        Map<String, Integer> totals = TreePlanner.totalMaterials(root);
+        TreePlan plan = TreePlan.of(root, TreeClient.get().probe());
+        Map<String, Integer> totals = plan.total;
         int line = y + 16;
         int shown = 0;
         for (Map.Entry<String, Integer> entry : totals.entrySet()) {
@@ -35,11 +36,11 @@ public final class TreeMaterialsPanel {
             if (stack.isEmpty()) {
                 continue;
             }
-            int owned = TreeClient.get().probe().count(entry.getKey());
+            int lack = plan.missing.getOrDefault(entry.getKey(), 0);
             graphics.fill(x + 3, line - 1, x + 21, line + 17, color);
             graphics.renderItem(stack, x + 4, line);
-            String text = String.valueOf(entry.getValue());
-            int textColor = owned >= entry.getValue() ? 0xFF7FE07F : 0xFFFF8080;
+            String text = lack > 0 ? entry.getValue() + " (-" + lack + ")" : String.valueOf(entry.getValue());
+            int textColor = lack > 0 ? 0xFFFF8080 : 0xFF7FE07F;
             graphics.drawString(font, text, x + width - 6 - font.width(text), line + 10, textColor, true);
             line += 18;
             shown++;

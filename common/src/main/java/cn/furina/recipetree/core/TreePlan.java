@@ -1,0 +1,102 @@
+package cn.furina.recipetree.core;
+
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Cost / progress calculation for one expanded tree.
+ *
+ * <p>Walks the tree top-down with a running pool of what the player already owns:
+ * inventory first, then leftovers produced by sibling branches (surplus of an intermediate
+ * craft is fed back so it is never counted twice). Only what is still uncovered becomes
+ * "missing". Craft counts use {@code ceil(remaining / output)}, which is what keeps the
+ * last craft from being dropped.
+ */
+public final class TreePlan {
+
+    /** Gross amount of each base material the tree needs. */
+    public final Map<String, Integer> total = new LinkedHashMap<>();
+    /** Amount still uncovered after inventory and leftovers. */
+    public final Map<String, Integer> missing = new LinkedHashMap<>();
+    /** How many crafts each node needs (0 = already covered). */
+    public final Map<TreeNode, Integer> crafts = new IdentityHashMap<>();
+    /** How much of each node is still uncovered. */
+    public final Map<TreeNode, Integer> remaining = new IdentityHashMap<>();
+    /** Children before parents, so intermediate products are crafted first. */
+    public final List<TreeNode> order = new ArrayList<>();
+
+    private final Map<String, Integer> pool = new LinkedHashMap<>();
+    private final InventoryProbe probe;
+
+    private TreePlan(InventoryProbe probe) {
+        this.probe = probe;
+    }
+
+    public static TreePlan of(TreeNode root, InventoryProbe probe) {
+        TreePlan plan = new TreePlan(probe);
+        if (root != null && root.target != null) {
+            plan.walk(root, Math.max(1, root.target.count));
+        }
+        return plan;
+    }
+
+    private void walk(TreeNode node, int desired) {
+        if (node == null || node.target == null) {
+            return;
+        }
+        int left = take(node.targets(), Math.max(1, desired));
+        remaining.put(node, left);
+        if (left <= 0) {
+            crafts.put(node, 0);
+            return;
+        }
+        if (!node.hasRecipe() || node.children.isEmpty()) {
+            crafts.put(node, 0);
+            add(total, node.target.id, left);
+            add(missing, node.target.id, left);
+            return;
+        }
+        int output = Math.max(1, node.recipe.outputCount);
+        int count = (left + output - 1) / output;
+        crafts.put(node, count);
+        for (TreeNode child : node.children) {
+            walk(child, Math.max(1, child.amount()) * count);
+        }
+        order.add(node);
+        int surplus = count * output - left;
+        if (surplus > 0) {
+            add(pool, node.target.id, surplus);
+        }
+    }
+
+    /** Draws up to {@code want} items of the node from inventory / leftover pool. */
+    private int take(List<String> ids, int want) {
+        if (ids == null || ids.isEmpty() || want <= 0) {
+            return want;
+        }
+        int left = want;
+        for (String id : ids) {
+            if (left <= 0) {
+                break;
+            }
+            int have = pool.containsKey(id) ? pool.get(id) : (probe == null ? 0 : probe.count(id));
+            if (have <= 0) {
+                pool.put(id, 0);
+                continue;
+            }
+            int used = Math.min(have, left);
+            pool.put(id, have - used);
+            left -= used;
+        }
+        return left;
+    }
+
+    private static void add(Map<String, Integer> map, String id, int amount) {
+        if (id != null && amount > 0) {
+            map.merge(id, amount, Integer::sum);
+        }
+    }
+}
