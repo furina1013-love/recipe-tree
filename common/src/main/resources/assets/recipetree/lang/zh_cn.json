@@ -57,5 +57,6 @@
   "recipetree.msg.timeout": "等待超时，已跳过：%s",
   "recipetree.node.fill": "填",
   "recipetree.msg.fill_once": "正在填一次：%s",
-  "recipetree.msg.no_transfer": "%s 无法自动摆料"
+  "recipetree.msg.no_transfer": "%s 无法自动摆料",
+  "recipetree.msg.machine_needed": "有 %s 项需要到机器里做，材料已给你取来"
 }

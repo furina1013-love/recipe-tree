@@ -653,7 +653,45 @@ public final class TreeScreen extends Screen {
         return true;
     }
 
+    /** Remembers "for this parent, slot N uses this item" so the choice survives new trees. */
+    private void recordChoice(TreeNode node, String itemId) {
+        if (tree == null || tree.root == null || node == null) {
+            return;
+        }
+        TreeNode parent = findParent(tree.root, node);
+        if (parent == null || parent.recipe == null || parent.target == null) {
+            return;
+        }
+        for (int i = 0; i < parent.recipe.inputs.size(); i++) {
+            var slot = parent.recipe.inputs.get(i);
+            for (var option : slot.options) {
+                if (itemId.equals(option.id)) {
+                    TreeClient.get().store().setIngredientChoice(parent.target.id, i, itemId);
+                    TreeClient.get().save();
+                    return;
+                }
+            }
+        }
+    }
+
+    private TreeNode findParent(TreeNode from, TreeNode target) {
+        if (from == null) {
+            return null;
+        }
+        for (TreeNode child : from.children) {
+            if (child == target) {
+                return from;
+            }
+            TreeNode deeper = findParent(child, target);
+            if (deeper != null) {
+                return deeper;
+            }
+        }
+        return null;
+    }
+
     private void applyPicked(TreeNode node, String id) {
+        recordChoice(node, id);
         node.target = new cn.furina.recipetree.core.ItemKey(id, Math.max(1, node.target.count));
         node.recipe = null;
         node.children.clear();
@@ -728,6 +766,11 @@ public final class TreeScreen extends Screen {
         }
         if (!missing.isEmpty()) {
             TreeClient.feedback("recipetree.msg.still_missing", missingText(missing));
+        }
+        cn.furina.recipetree.core.TreePlan plan =
+                cn.furina.recipetree.core.TreePlan.of(tree.root, TreeClient.get().probe());
+        if (!plan.blockers.isEmpty()) {
+            TreeClient.feedback("recipetree.msg.machine_needed", plan.blockers.size());
         }
         TreeClient.get().save();
         TreeClient.feedback(CraftExecutor.pendingCount() > before ? "recipetree.msg.queued_tree" : "recipetree.msg.nothing",

@@ -25,6 +25,8 @@ public final class TreePlan {
     public final Map<TreeNode, Integer> crafts = new IdentityHashMap<>();
     /** How much of each node is still uncovered. */
     public final Map<TreeNode, Integer> remaining = new IdentityHashMap<>();
+    /** Item id -> reason key when a branch cannot be crafted automatically. */
+    public final Map<String, String> blockers = new LinkedHashMap<>();
     /** Children before parents, so intermediate products are crafted first. */
     public final List<TreeNode> order = new ArrayList<>();
 
@@ -57,6 +59,10 @@ public final class TreePlan {
             crafts.put(node, 0);
             add(total, node.target.id, left);
             add(missing, node.target.id, left);
+            if (node.hasRecipe()) {
+                // the planner could not expand it: smelting / machine / unsupported layout
+                blockers.put(node.target.id, "machine");
+            }
             return;
         }
         int output = Math.max(1, node.recipe.outputCount);

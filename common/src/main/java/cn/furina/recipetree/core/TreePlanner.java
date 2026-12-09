@@ -18,10 +18,10 @@ import java.util.Set;
 public final class TreePlanner {
 
     public record Context(RecipeQuery query, InventoryProbe inventory, TreeConfig config, TreeSettings settings,
-                          java.util.Map<String, String> defaults) {
+                          java.util.Map<String, String> defaults, java.util.Map<String, String> choices) {
 
         public Context(RecipeQuery query, InventoryProbe inventory, TreeConfig config, TreeSettings settings) {
-            this(query, inventory, config, settings, java.util.Map.of());
+            this(query, inventory, config, settings, java.util.Map.of(), java.util.Map.of());
         }
     }
 
@@ -56,11 +56,12 @@ public final class TreePlanner {
         List<TreeNode> previous = new ArrayList<>(node.children);
         List<TreeNode> next = new ArrayList<>();
 
-        for (IngredientSlot slot : node.recipe.inputs) {
+        for (int slotIndex = 0; slotIndex < node.recipe.inputs.size(); slotIndex++) {
+            IngredientSlot slot = node.recipe.inputs.get(slotIndex);
             if (slot == null || slot.isEmpty()) {
                 continue;
             }
-            ItemKey chosen = choose(slot, ctx, path, previous);
+            ItemKey chosen = choose(slot, ctx, path, previous, node.target.id, slotIndex);
             if (chosen == null) {
                 continue;
             }
@@ -185,7 +186,16 @@ public final class TreePlanner {
         return null;
     }
 
-    private static ItemKey choose(IngredientSlot slot, Context ctx, Set<String> path, List<TreeNode> previous) {
+    private static ItemKey choose(IngredientSlot slot, Context ctx, Set<String> path, List<TreeNode> previous,
+                                  String parentId, int slotIndex) {
+        String remembered = ctx.choices() == null ? null : ctx.choices().get(parentId + "#" + slotIndex);
+        if (remembered != null) {
+            for (ItemKey option : slot.options) {
+                if (remembered.equals(option.id)) {
+                    return new ItemKey(option.id, slot.count);
+                }
+            }
+        }
         ItemKey first = null;
         ItemKey craftable = null;
         ItemKey insideTree = null;

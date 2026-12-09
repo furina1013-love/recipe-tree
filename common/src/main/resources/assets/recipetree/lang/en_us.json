@@ -57,5 +57,6 @@
   "recipetree.msg.timeout": "Timed out, skipped: %s",
   "recipetree.node.fill": "F",
   "recipetree.msg.fill_once": "Filling one craft of %s",
-  "recipetree.msg.no_transfer": "%s cannot be placed automatically"
+  "recipetree.msg.no_transfer": "%s cannot be placed automatically",
+  "recipetree.msg.machine_needed": "%s branch(es) need a machine; materials were pulled for them"
 }

@@ -85,7 +85,7 @@ public final class TreeClient {
 
     public static TreePlanner.Context context() {
         return new TreePlanner.Context(JeiBridge.get(), get().probe(), Platform.get().config(),
-                get().store.settings(), get().store.defaultRecipes);
+                get().store.settings(), get().store.defaultRecipes, get().store.ingredientChoices);
     }
 
     @Nullable
@@ -234,6 +234,11 @@ public final class TreeClient {
             scheduleMissingCheck(missingItems);
         }
         int missingTypes = missingItems.size();
+        cn.furina.recipetree.core.TreePlan plan =
+                cn.furina.recipetree.core.TreePlan.of(tree.root, probe());
+        if (!plan.blockers.isEmpty()) {
+            feedback("recipetree.msg.machine_needed", plan.blockers.size());
+        }
         feedback(missingTypes > 0 ? "recipetree.msg.take_tree" : "recipetree.msg.all_owned", tree.title());
     }
 
