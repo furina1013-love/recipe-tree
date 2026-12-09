@@ -58,5 +58,6 @@
   "recipetree.node.fill": "填",
   "recipetree.msg.fill_once": "正在填一次：%s",
   "recipetree.msg.no_transfer": "%s 无法自动摆料",
-  "recipetree.msg.machine_needed": "有 %s 项需要到机器里做，材料已给你取来"
+  "recipetree.msg.machine_needed": "有 %s 项需要到机器里做，材料已给你取来",
+  "recipetree.msg.fitted": "背包放不下，已降到 %s 份"
 }

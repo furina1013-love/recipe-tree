@@ -32,11 +32,34 @@ public final class ForgeNetwork {
                 .decoder(TakeRequest::decode)
                 .consumerMainThread(TakeRequest::handle)
                 .add();
+        channel.messageBuilder(AvailabilityRequest.class, 1)
+                .encoder(AvailabilityRequest::encode)
+                .decoder(AvailabilityRequest::decode)
+                .consumerMainThread(AvailabilityRequest::handle)
+                .add();
+        channel.messageBuilder(AvailabilityResponse.class, 2)
+                .encoder(AvailabilityResponse::encode)
+                .decoder(AvailabilityResponse::decode)
+                .consumerMainThread(AvailabilityResponse::handle)
+                .add();
         READY = true;
     }
 
     public static SimpleChannel channel() {
         return channel;
+    }
+
+    public static void sendAvailabilityRequest(java.util.Set<String> itemIds) {
+        if (READY && channel != null && !itemIds.isEmpty()) {
+            channel.sendToServer(new AvailabilityRequest(new java.util.ArrayList<>(itemIds)));
+        }
+    }
+
+    public static void sendAvailabilityResponse(ServerPlayer player, java.util.Map<String, Integer> counts) {
+        if (READY && channel != null) {
+            channel.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> player),
+                    new AvailabilityResponse(new java.util.HashMap<>(counts)));
+        }
     }
 
     public static void sendTakeRequest(String itemId, int count) {
@@ -76,6 +99,64 @@ public final class ForgeNetwork {
                     ServerExtraction.takeAll(player, request.items());
                 }
             });
+            context.setPacketHandled(true);
+        }
+    }
+
+    /** Client -> server: which items do you have around me? */
+    public record AvailabilityRequest(java.util.List<String> ids) {
+
+        void encode(FriendlyByteBuf buffer) {
+            buffer.writeVarInt(ids.size());
+            for (String id : ids) {
+                buffer.writeUtf(id);
+            }
+        }
+
+        static AvailabilityRequest decode(FriendlyByteBuf buffer) {
+            int size = buffer.readVarInt();
+            java.util.List<String> list = new java.util.ArrayList<>();
+            for (int i = 0; i < size; i++) {
+                list.add(buffer.readUtf());
+            }
+            return new AvailabilityRequest(list);
+        }
+
+        static void handle(AvailabilityRequest request, Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
+            context.enqueueWork(() -> {
+                ServerPlayer player = context.getSender();
+                if (player != null) {
+                    sendAvailabilityResponse(player, ServerExtraction.count(player, request.ids()));
+                }
+            });
+            context.setPacketHandled(true);
+        }
+    }
+
+    /** Server -> client: how many of each item exist in nearby storage. */
+    public record AvailabilityResponse(java.util.Map<String, Integer> counts) {
+
+        void encode(FriendlyByteBuf buffer) {
+            buffer.writeVarInt(counts.size());
+            counts.forEach((id, count) -> {
+                buffer.writeUtf(id);
+                buffer.writeVarInt(count);
+            });
+        }
+
+        static AvailabilityResponse decode(FriendlyByteBuf buffer) {
+            int size = buffer.readVarInt();
+            java.util.Map<String, Integer> map = new java.util.HashMap<>();
+            for (int i = 0; i < size; i++) {
+                map.put(buffer.readUtf(), buffer.readVarInt());
+            }
+            return new AvailabilityResponse(map);
+        }
+
+        static void handle(AvailabilityResponse response, Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
+            context.enqueueWork(() -> cn.furina.recipetree.craft.Availability.accept(response.counts()));
             context.setPacketHandled(true);
         }
     }

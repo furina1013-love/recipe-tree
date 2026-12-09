@@ -59,6 +59,11 @@ public final class NeoPlatform implements Platform {
     }
 
     @Override
+    public void requestAvailability(java.util.Set<String> itemIds) {
+        NeoNetwork.sendAvailabilityRequest(itemIds);
+    }
+
+    @Override
     public void requestTakeItems(java.util.Map<String, Integer> items) {
         NeoNetwork.sendTakeRequest(items);
     }

@@ -23,6 +23,8 @@ public final class NeoNetwork {
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar("1");
         registrar.playToServer(TakeItemsPayload.TYPE, TakeItemsPayload.STREAM_CODEC, TakeItemsPayload::handle);
+        registrar.playToServer(AvailabilityRequestPayload.TYPE, AvailabilityRequestPayload.STREAM_CODEC, AvailabilityRequestPayload::handle);
+        registrar.playToClient(AvailabilityResponsePayload.TYPE, AvailabilityResponsePayload.STREAM_CODEC, AvailabilityResponsePayload::handle);
     }
 
     public static ResourceLocation channelId() {
@@ -39,6 +41,12 @@ public final class NeoNetwork {
                     connection.getConnection(), net.minecraft.network.ConnectionProtocol.PLAY, CHANNEL);
         } catch (RuntimeException e) {
             return false;
+        }
+    }
+
+    public static void sendAvailabilityRequest(java.util.Set<String> itemIds) {
+        if (!itemIds.isEmpty() && net.minecraft.client.Minecraft.getInstance().getConnection() != null) {
+            PacketDistributor.sendToServer(new AvailabilityRequestPayload(new java.util.ArrayList<>(itemIds)));
         }
     }
 
@@ -73,6 +81,53 @@ public final class NeoNetwork {
                     ServerExtraction.takeAll(player, payload.items());
                 }
             });
+        }
+    }
+
+    public record AvailabilityRequestPayload(java.util.List<String> ids) implements CustomPacketPayload {
+
+        public static final Type<AvailabilityRequestPayload> TYPE =
+                new Type<>(ResourceLocation.fromNamespaceAndPath(RecipeTree.MODID, "avail_req"));
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, AvailabilityRequestPayload> STREAM_CODEC =
+                StreamCodec.composite(
+                        ByteBufCodecs.collection(java.util.ArrayList::new, ByteBufCodecs.STRING_UTF8),
+                        AvailabilityRequestPayload::ids,
+                        AvailabilityRequestPayload::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+
+        static void handle(AvailabilityRequestPayload payload, IPayloadContext context) {
+            context.enqueueWork(() -> {
+                if (context.player() instanceof ServerPlayer player) {
+                    java.util.Map<String, Integer> counts = ServerExtraction.count(player, payload.ids());
+                    PacketDistributor.sendToPlayer(player, new AvailabilityResponsePayload(counts));
+                }
+            });
+        }
+    }
+
+    public record AvailabilityResponsePayload(java.util.Map<String, Integer> counts) implements CustomPacketPayload {
+
+        public static final Type<AvailabilityResponsePayload> TYPE =
+                new Type<>(ResourceLocation.fromNamespaceAndPath(RecipeTree.MODID, "avail_res"));
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, AvailabilityResponsePayload> STREAM_CODEC =
+                StreamCodec.composite(
+                        ByteBufCodecs.map(java.util.HashMap::new, ByteBufCodecs.STRING_UTF8, ByteBufCodecs.VAR_INT),
+                        AvailabilityResponsePayload::counts,
+                        AvailabilityResponsePayload::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+
+        static void handle(AvailabilityResponsePayload payload, IPayloadContext context) {
+            context.enqueueWork(() -> cn.furina.recipetree.craft.Availability.accept(payload.counts()));
         }
     }
 }

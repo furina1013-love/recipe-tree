@@ -125,6 +125,13 @@ public final class TreeScreen extends Screen {
             TreeMaterialsPanel.draw(graphics, font, tree == null ? null : tree.root, width - 100, canvasY, 88, canvasH, tree == null ? 0xFF4A90D9 : tree.color);
         }
 
+        if (tree != null && tree.root != null) {
+            cn.furina.recipetree.core.TreePlan plan =
+                    cn.furina.recipetree.core.TreePlan.of(tree.root, TreeClient.get().probe());
+            if (!plan.missing.isEmpty()) {
+                cn.furina.recipetree.craft.Availability.request(plan.missing.keySet());
+            }
+        }
         drawSwitches(graphics, mouseX, mouseY);
         drawBottomBar(graphics, mouseX, mouseY);
 
@@ -562,6 +569,42 @@ public final class TreeScreen extends Screen {
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
+    /** Reduces the root amount when the produced items would not fit in the inventory. */
+    private void fitInventory(TreeNode root) {
+        var player = net.minecraft.client.Minecraft.getInstance().player;
+        if (player == null || root == null || root.target == null) {
+            return;
+        }
+        int free = 0;
+        for (net.minecraft.world.item.ItemStack stack : player.getInventory().items) {
+            if (stack.isEmpty()) {
+                free += 64;
+            } else if (stack.getCount() < stack.getMaxStackSize()) {
+                free += stack.getMaxStackSize() - stack.getCount();
+            }
+        }
+        if (free <= 0) {
+            return;
+        }
+        cn.furina.recipetree.core.TreePlan plan =
+                cn.furina.recipetree.core.TreePlan.of(root, TreeClient.get().probe());
+        int produced = 0;
+        for (TreeNode node : plan.order) {
+            int crafts = plan.crafts.getOrDefault(node, 0);
+            if (crafts > 0 && node.recipe != null) {
+                produced += crafts * Math.max(1, node.recipe.outputCount);
+            }
+        }
+        if (produced <= free) {
+            return;
+        }
+        int scaled = Math.max(1, (int) Math.floor(root.target.count * (double) free / produced));
+        if (scaled < root.target.count) {
+            root.target.count = scaled;
+            TreeClient.feedback("recipetree.msg.fitted", scaled);
+        }
+    }
+
     private static String missingText(java.util.Map<String, Integer> items) {
         StringBuilder sb = new StringBuilder();
         int shown = 0;
@@ -754,12 +797,15 @@ public final class TreeScreen extends Screen {
             return;
         }
         int before = CraftExecutor.pendingCount();
+        fitInventory(tree.root);
         TreePlanner.expand(tree.root, TreeClient.context());
         java.util.Map<String, Integer> needed = new java.util.LinkedHashMap<>();
         queueMissing(tree.root, new java.util.HashSet<>(), needed);
         java.util.Map<String, Integer> missing = new java.util.LinkedHashMap<>();
         for (java.util.Map.Entry<String, Integer> entry : needed.entrySet()) {
             int lack = entry.getValue() - TreeClient.get().probe().count(entry.getKey());
+            // items that exist in nearby storage are pulled, not missing
+            lack -= cn.furina.recipetree.craft.Availability.count(entry.getKey());
             if (lack > 0) {
                 missing.put(entry.getKey(), lack);
             }
@@ -796,6 +842,7 @@ public final class TreeScreen extends Screen {
         int stillMissing = 0;
         for (java.util.Map.Entry<String, Integer> entry : needed.entrySet()) {
             int missing = entry.getValue() - TreeClient.get().probe().count(entry.getKey());
+            missing -= cn.furina.recipetree.craft.Availability.count(entry.getKey());
             if (missing > 0) {
                 missingItems.put(entry.getKey(), missing);
                 stillMissing++;

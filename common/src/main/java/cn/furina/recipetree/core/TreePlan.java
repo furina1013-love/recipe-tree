@@ -69,7 +69,9 @@ public final class TreePlan {
         int count = (left + output - 1) / output;
         crafts.put(node, count);
         for (TreeNode child : node.children) {
-            walk(child, Math.max(1, child.amount()) * count);
+            // a reusable ingredient (bucket, mould, catalyst) is only needed once
+            int wanted = child.reusable ? Math.max(1, child.amount()) : Math.max(1, child.amount()) * count;
+            walk(child, wanted);
         }
         order.add(node);
         int surplus = count * output - left;

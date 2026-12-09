@@ -28,6 +28,10 @@ public interface Platform {
     /** True when the client is connected to a server running this mod (extraction requests work). */
     boolean hasServerChannel();
 
+    /** Ask the server how many of these items exist in nearby storage. */
+    default void requestAvailability(java.util.Set<String> itemIds) {
+    }
+
     /** Ask the server to pull {@code count} of the given item out of nearby containers. */
     void requestTakeItems(String itemId, int count);
 

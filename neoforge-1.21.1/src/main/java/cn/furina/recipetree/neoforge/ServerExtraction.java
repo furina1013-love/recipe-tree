@@ -103,4 +103,75 @@ public final class ServerExtraction {
             }
         }
     }
+
+    /** Counts the requested items in the player inventory, worn containers and nearby storage. */
+    public static Map<String, Integer> count(ServerPlayer player, java.util.List<String> ids) {
+        Map<String, Integer> result = new HashMap<>();
+        if (ids == null || ids.isEmpty()) {
+            return result;
+        }
+        for (String id : ids) {
+            if (id == null || id.isEmpty()) {
+                continue;
+            }
+            int total = Platform.get().countExtra(player, id);
+            for (ItemStack stack : player.getInventory().items) {
+                if (!stack.isEmpty() && id.equals(Platform.get().itemId(stack.getItem()))) {
+                    total += stack.getCount();
+                }
+            }
+            result.put(id, total);
+        }
+        int range = NeoConfig.TREE.extractRange;
+        BlockPos center = player.blockPosition();
+        List<BlockPos> positions = cachedPositions(player, center, range);
+        for (BlockPos pos : positions) {
+            if (result.values().stream().allMatch(v -> v > 0)) {
+                break;
+            }
+            IItemHandler handler = player.level().getCapability(Capabilities.ItemHandler.BLOCK, pos, null);
+            if (handler == null) {
+                continue;
+            }
+            for (int slot = 0; slot < handler.getSlots(); slot++) {
+                ItemStack stack = handler.getStackInSlot(slot);
+                if (stack.isEmpty()) {
+                    continue;
+                }
+                var key = ForgeRegistries.ITEMS.getKey(stack.getItem());
+                if (key == null || !result.containsKey(key.toString())) {
+                    continue;
+                }
+                result.merge(key.toString(), stack.getCount(), Integer::sum);
+            }
+        }
+        return result;
+    }
+
+    /** Cached list of block entities around the player, nearest first. */
+    private static List<BlockPos> cachedPositions(ServerPlayer player, BlockPos center, int range) {
+        long now = player.level().getGameTime();
+        Cache cached = CACHE.get(player.getUUID());
+        if (cached != null && now - cached.time <= 200) {
+            return cached.positions;
+        }
+        List<BlockPos> found = new ArrayList<>();
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+        for (int dx = -range; dx <= range; dx++) {
+            for (int dy = -range; dy <= range; dy++) {
+                for (int dz = -range; dz <= range; dz++) {
+                    cursor.set(center.getX() + dx, center.getY() + dy, center.getZ() + dz);
+                    if (!player.level().hasChunkAt(cursor)) {
+                        continue;
+                    }
+                    if (player.level().getBlockEntity(cursor) != null) {
+                        found.add(cursor.immutable());
+                    }
+                }
+            }
+        }
+        found.sort(Comparator.comparingDouble(pos -> pos.distSqr(center)));
+        CACHE.put(player.getUUID(), new Cache(found, now));
+        return found;
+    }
 }
