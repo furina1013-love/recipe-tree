@@ -126,7 +126,9 @@ public final class CraftExecutor {
         }
 
         TreeConfig config = Platform.get().config();
-        boolean craftingTable = menu instanceof CraftingMenu;
+        cn.furina.recipetree.compat.SophisticatedCraftingCompat.Grid backpackGrid =
+                cn.furina.recipetree.compat.SophisticatedCraftingCompat.grid(menu);
+        boolean craftingTable = menu instanceof CraftingMenu || backpackGrid != null;
 
         Job job = null;
         while (!QUEUE.isEmpty()) {
@@ -150,13 +152,20 @@ public final class CraftExecutor {
             }
             return;
         }
-        if (craftingTable && !gridEmpty(menu)) {
-            if (gridStuck++ > 40) {
-                clearGrid(menu);
-                gridStuck = 0;
+        if (craftingTable) {
+            boolean empty = backpackGrid != null ? backpackGrid.empty() : gridEmpty(menu);
+            if (!empty) {
+                if (gridStuck++ > 40) {
+                    if (backpackGrid != null) {
+                        clearSlots(menu, minecraft, backpackGrid.inputs());
+                    } else {
+                        clearGrid(menu);
+                    }
+                    gridStuck = 0;
+                }
+                cooldown = 5;
+                return;
             }
-            cooldown = 5;
-            return;
         }
         gridStuck = 0;
         if (JeiBridge.get().transfer(job.ref(), menu, true)) {
@@ -206,6 +215,17 @@ public final class CraftExecutor {
             minecraft.gameMode.handleInventoryMouseClick(menu.containerId, target, 0, ClickType.PICKUP, minecraft.player);
         }
         return menu.getCarried().isEmpty();
+    }
+
+    private static void clearSlots(AbstractContainerMenu menu, Minecraft minecraft, java.util.List<Slot> slots) {
+        if (minecraft.gameMode == null || minecraft.player == null) {
+            return;
+        }
+        for (Slot slot : slots) {
+            if (!slot.getItem().isEmpty()) {
+                minecraft.gameMode.handleInventoryMouseClick(menu.containerId, slot.index, 0, ClickType.QUICK_MOVE, minecraft.player);
+            }
+        }
     }
 
     private static void clearTransient() {
@@ -356,6 +376,16 @@ public final class CraftExecutor {
      */
     private static boolean takeOutput(Minecraft minecraft, AbstractContainerMenu menu, String itemId) {
         if (minecraft.player == null) {
+            return false;
+        }
+        cn.furina.recipetree.compat.SophisticatedCraftingCompat.Grid backpackGrid =
+                cn.furina.recipetree.compat.SophisticatedCraftingCompat.grid(menu);
+        if (backpackGrid != null) {
+            Slot result = backpackGrid.result();
+            if (result.hasItem() && minecraft.gameMode != null) {
+                minecraft.gameMode.handleInventoryMouseClick(menu.containerId, result.index, 0, ClickType.QUICK_MOVE, minecraft.player);
+                return true;
+            }
             return false;
         }
         for (Slot slot : menu.slots) {

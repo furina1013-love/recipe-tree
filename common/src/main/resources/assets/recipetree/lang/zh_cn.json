@@ -54,5 +54,8 @@
   "recipetree.msg.nothing": "没有需要制作的项目",
   "recipetree.msg.crafting": "正在制作 %s（剩 %s 项）",
   "recipetree.msg.done": "已完成 %s",
-  "recipetree.msg.timeout": "等待超时，已跳过：%s"
+  "recipetree.msg.timeout": "等待超时，已跳过：%s",
+  "recipetree.node.fill": "填",
+  "recipetree.msg.fill_once": "正在填一次：%s",
+  "recipetree.msg.no_transfer": "%s 无法自动摆料"
 }

@@ -37,6 +37,7 @@ public final class TreeScreen extends Screen {
     private int lastMouseX;
     private int lastMouseY;
     private TreeNode pickingNode;
+    private final java.util.Set<TreeNode> branch = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
 
     public TreeScreen(@Nullable CraftTree tree) {
         super(Component.translatable("recipetree.screen.title"));
@@ -106,6 +107,11 @@ public final class TreeScreen extends Screen {
                     canvasX + 8, canvasY + canvasH / 2, 0xFF999999, false);
         } else {
             hovered = layout.hit(mouseX - originX, mouseY - originY);
+            branch.clear();
+            if (hovered != null) {
+                collectBranch(tree.root, hovered.node, branch);
+                collectChildren(hovered.node, branch);
+            }
             drawEdges(graphics, originX, originY);
             for (TreeLayout.NodePos pos : layout.nodes) {
                 drawNode(graphics, pos, originX, originY, pos == selectedPos(), pos == hovered);
@@ -247,10 +253,42 @@ public final class TreeScreen extends Screen {
         }
     }
 
+    /** True when {@code node} is on the path root -> target (ancestors included). */
+    private boolean collectBranch(TreeNode node, TreeNode target, java.util.Set<TreeNode> out) {
+        if (node == null) {
+            return false;
+        }
+        if (node == target) {
+            out.add(node);
+            return true;
+        }
+        for (TreeNode child : node.children) {
+            if (collectBranch(child, target, out)) {
+                out.add(node);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void collectChildren(TreeNode node, java.util.Set<TreeNode> out) {
+        if (node == null) {
+            return;
+        }
+        for (TreeNode child : node.children) {
+            if (out.add(child)) {
+                collectChildren(child, out);
+            }
+        }
+    }
+
     private void drawNode(GuiGraphics graphics, TreeLayout.NodePos pos, int originX, int originY, boolean selected, boolean hover) {
         int x = originX + pos.x;
         int y = originY + pos.y;
         int frame = statusColor(pos.node);
+        if (!selected && branch.contains(pos.node)) {
+            graphics.fill(x - 2, y - 2, x + TreeLayout.NODE + 2, y + TreeLayout.NODE + 2, 0xFFF0C040);
+        }
         graphics.fill(x - 1, y - 1, x + TreeLayout.NODE + 1, y + TreeLayout.NODE + 1, selected ? 0xFFFFFFFF : frame);
         graphics.fill(x, y, x + TreeLayout.NODE, y + TreeLayout.NODE, 0xFF20202A);
         if (pos.node.target != null) {
@@ -273,9 +311,11 @@ public final class TreeScreen extends Screen {
         graphics.drawString(font, Component.translatable("recipetree.node.take"), x + 1, by, 0xFFB0D0FF, false);
         graphics.fill(x + 18, by, x + 34, by + 9, 0xFF2A3348);
         graphics.drawString(font, Component.translatable("recipetree.node.craft"), x + 19, by, 0xFFB0FFB0, false);
+        graphics.fill(x + 36, by, x + 52, by + 9, 0xFF2A3348);
+        graphics.drawString(font, Component.translatable("recipetree.node.fill"), x + 37, by, 0xFF80E0FF, false);
         if (node.acceptable != null && node.acceptable.size() > 1) {
-            graphics.fill(x + 36, by, x + 52, by + 9, 0xFF2A3348);
-            graphics.drawString(font, Component.translatable("recipetree.node.swap"), x + 37, by, 0xFFFFE080, false);
+            graphics.fill(x + 54, by, x + 70, by + 9, 0xFF2A3348);
+            graphics.drawString(font, Component.translatable("recipetree.node.swap"), x + 55, by, 0xFFFFE080, false);
         }
     }
 
@@ -301,11 +341,31 @@ public final class TreeScreen extends Screen {
             TreeClient.feedback("recipetree.msg.queued", displayOf(pos.node));
             return true;
         }
-        if (pos.node.acceptable != null && pos.node.acceptable.size() > 1 && mouseX >= x + 36 && mouseX < x + 52) {
+        if (mouseX >= x + 36 && mouseX < x + 52) {
+            fillOnce(pos.node);
+            return true;
+        }
+        if (pos.node.acceptable != null && pos.node.acceptable.size() > 1 && mouseX >= x + 54 && mouseX < x + 70) {
             pickingNode = pos.node;
             return true;
         }
         return false;
+    }
+
+    /** Queues exactly one craft of this node and returns to the game, like a single recipe-book fill. */
+    private void fillOnce(TreeNode node) {
+        if (node == null || node.target == null || node.recipe == null) {
+            TreeClient.feedback("recipetree.msg.nothing");
+            return;
+        }
+        if (!cn.furina.recipetree.jei.JeiBridge.get().hasTransfer(node.recipe)) {
+            TreeClient.feedback("recipetree.msg.no_transfer", displayOf(node));
+            return;
+        }
+        MaterialRequester.requestFor(node.recipe);
+        CraftExecutor.enqueue(node.target.id, Math.max(1, node.recipe.outputCount), node.recipe, node.targets());
+        TreeClient.feedback("recipetree.msg.fill_once", displayOf(node));
+        onClose();
     }
 
     private void drawCount(GuiGraphics graphics, int count, int x, int y) {
@@ -731,6 +791,37 @@ public final class TreeScreen extends Screen {
             int output = Math.max(1, node.recipe.outputCount);
             CraftExecutor.enqueue(node.target.id, crafts * output, node.recipe, node.targets());
         }
+    }
+
+    /** Batch panel: wheel = +-1, Shift = +-16, Ctrl = x2 / div2. */
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+        if (showBatch && mouseX >= width - 100 && mouseX < width - 12 && delta != 0) {
+            int canvasY = TAB_H + 16;
+            int canvasH = height - canvasY - 58;
+            int line = canvasY + 16;
+            for (CraftTree candidate : TreeClient.get().store().trees) {
+                if (line + 20 > canvasY + canvasH - 52) {
+                    break;
+                }
+                if (mouseY >= line && mouseY < line + 20) {
+                    int current = TreeClient.get().store().buildCount(candidate.id);
+                    int next;
+                    if (Screen.hasControlDown()) {
+                        next = delta > 0 ? current * 2 : Math.max(1, current / 2);
+                    } else if (Screen.hasShiftDown()) {
+                        next = current + (delta > 0 ? 16 : -16);
+                    } else {
+                        next = current + (delta > 0 ? 1 : -1);
+                    }
+                    TreeClient.get().store().setBuildCount(candidate.id, Math.max(1, Math.min(9999, next)));
+                    TreeClient.get().save();
+                    return true;
+                }
+                line += 20;
+            }
+        }
+        return super.mouseScrolled(mouseX, mouseY, delta);
     }
 
     @Override

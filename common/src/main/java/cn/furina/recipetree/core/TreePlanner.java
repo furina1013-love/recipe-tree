@@ -17,7 +17,12 @@ import java.util.Set;
  */
 public final class TreePlanner {
 
-    public record Context(RecipeQuery query, InventoryProbe inventory, TreeConfig config, TreeSettings settings) {
+    public record Context(RecipeQuery query, InventoryProbe inventory, TreeConfig config, TreeSettings settings,
+                          java.util.Map<String, String> defaults) {
+
+        public Context(RecipeQuery query, InventoryProbe inventory, TreeConfig config, TreeSettings settings) {
+            this(query, inventory, config, settings, java.util.Map.of());
+        }
     }
 
     private TreePlanner() {
@@ -98,6 +103,16 @@ public final class TreePlanner {
             return false;
         }
         List<RecipeRef> recipes = ctx.query().recipesFor(node.target.id);
+        String remembered = ctx.defaults() == null ? null : ctx.defaults().get(node.target.id);
+        if (remembered != null) {
+            for (RecipeRef ref : recipes) {
+                if (remembered.equals(ref.recipeId)
+                        && !ctx.config().isRecipeTypeIgnored(ref.typeId, ctx.settings().ignoreAutoAdaptedRecipes)) {
+                    node.recipe = ref;
+                    return true;
+                }
+            }
+        }
         int usable = 0;
         RecipeRef only = null;
         for (RecipeRef ref : recipes) {

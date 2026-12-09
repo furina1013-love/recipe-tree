@@ -54,5 +54,8 @@
   "recipetree.msg.nothing": "Nothing queued",
   "recipetree.msg.crafting": "Crafting %s (%s left)",
   "recipetree.msg.done": "Finished %s",
-  "recipetree.msg.timeout": "Timed out, skipped: %s"
+  "recipetree.msg.timeout": "Timed out, skipped: %s",
+  "recipetree.node.fill": "F",
+  "recipetree.msg.fill_once": "Filling one craft of %s",
+  "recipetree.msg.no_transfer": "%s cannot be placed automatically"
 }

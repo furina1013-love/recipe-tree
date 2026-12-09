@@ -10,6 +10,8 @@ public final class TreeStore {
     public String activeId;
     public TreeSettings settings = new TreeSettings();
     public java.util.Map<String, Integer> buildCounts = new java.util.HashMap<>();
+    /** output item id -> recipe id the player last chose for it. */
+    public java.util.Map<String, String> defaultRecipes = new java.util.HashMap<>();
 
     public CraftTree active() {
         if (trees.isEmpty()) {
@@ -58,6 +60,21 @@ public final class TreeStore {
 
     public boolean isEmpty() {
         return trees.isEmpty();
+    }
+
+    public String defaultRecipe(String outputId) {
+        return outputId == null ? null : defaultRecipes.get(outputId);
+    }
+
+    public void setDefaultRecipe(String outputId, String recipeId) {
+        if (outputId == null || outputId.isEmpty()) {
+            return;
+        }
+        if (recipeId == null || recipeId.isEmpty()) {
+            defaultRecipes.remove(outputId);
+        } else {
+            defaultRecipes.put(outputId, recipeId);
+        }
     }
 
     public int buildCount(String treeId) {

@@ -84,7 +84,8 @@ public final class TreeClient {
     }
 
     public static TreePlanner.Context context() {
-        return new TreePlanner.Context(JeiBridge.get(), get().probe(), Platform.get().config(), get().store.settings());
+        return new TreePlanner.Context(JeiBridge.get(), get().probe(), Platform.get().config(),
+                get().store.settings(), get().store.defaultRecipes);
     }
 
     @Nullable
@@ -141,6 +142,15 @@ public final class TreeClient {
         requestOpenActive();
     }
 
+    /** Remembers the recipe the player just picked for this output item. */
+    public void rememberDefault(String outputId, String recipeId) {
+        if (outputId == null || recipeId == null) {
+            return;
+        }
+        store.setDefaultRecipe(outputId, recipeId);
+        save();
+    }
+
     public void applyRecipeToCurrent(RecipeRef recipe) {
         TreeNode target = TreeSelection.node();
         CraftTree tree = TreeSelection.tree();
@@ -158,6 +168,9 @@ public final class TreeClient {
         target.recipe = recipe;
         target.children.clear();
         target.expanded = false;
+        if (target.target != null) {
+            store.setDefaultRecipe(target.target.id, recipe.recipeId);
+        }
         TreePlanner.expand(target, context());
         save();
     }
