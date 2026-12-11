@@ -39,6 +39,8 @@ public final class CraftExecutor {
     private static int resultWarmup;
     private static Job pendingJob;
     private static int completed;
+    /** True while the server is doing the crafting, so the client queue stays idle. */
+    private static boolean serverMode;
     private static int deferred;
 
     private CraftExecutor() {
@@ -63,6 +65,7 @@ public final class CraftExecutor {
         if (itemId == null || itemId.isEmpty() || ref == null) {
             return;
         }
+        serverMode = false;
         for (Job job : QUEUE) {
             if (job.itemId().equals(itemId)) {
                 Job merged = new Job(itemId, job.count() + Math.max(1, count), job.ref(), job.targets());
@@ -92,6 +95,9 @@ public final class CraftExecutor {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null) {
             reset();
+            return;
+        }
+        if (serverMode) {
             return;
         }
         if (cooldown > 0) {
@@ -323,6 +329,15 @@ public final class CraftExecutor {
         if (changed) {
             TreeClient.feedback("recipetree.msg.cancelled");
         }
+    }
+
+    /** Hands crafting over to the server: the client queue stops until something is queued again. */
+    public static void setServerMode(boolean on) {
+        serverMode = on;
+    }
+
+    public static boolean serverMode() {
+        return serverMode;
     }
 
     public static int completedCount() {

@@ -273,6 +273,8 @@ public final class TreeScreen extends Screen {
             TreeClient.feedback("recipetree.msg.no_server");
             return;
         }
+        CraftExecutor.clearQueue();
+        CraftExecutor.setServerMode(true);
         TreeClient.feedback("recipetree.msg.server_sent", ids.size());
     }
 
