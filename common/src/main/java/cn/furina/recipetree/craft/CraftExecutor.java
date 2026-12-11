@@ -38,6 +38,8 @@ public final class CraftExecutor {
     private static int gridStuck;
     private static int resultWarmup;
     private static Job pendingJob;
+    private static int completed;
+    private static int deferred;
 
     private CraftExecutor() {
     }
@@ -78,6 +80,8 @@ public final class CraftExecutor {
 
     public static void clearQueue() {
         QUEUE.clear();
+        completed = 0;
+        deferred = 0;
     }
 
     public static boolean busy() {
@@ -107,8 +111,8 @@ public final class CraftExecutor {
                 completeJob();
             } else if (--pendingDeadline <= 0) {
                 String failed = pendingOutput;
-                skipJob();
-                TreeClient.feedback("recipetree.msg.timeout", nameOf(failed));
+                deferJob();
+                TreeClient.feedback("recipetree.msg.deferred", nameOf(failed));
             }
             return;
         }
@@ -268,6 +272,7 @@ public final class CraftExecutor {
         }
         if (done != null) {
             ATTEMPTS.remove(done);
+            completed++;
         }
         cooldown = 4;
         if (QUEUE.isEmpty()) {
@@ -276,6 +281,60 @@ public final class CraftExecutor {
     }
 
     /** Drops the current job (timeout / no recipe) without touching the rest of the queue. */
+    /** Moves the current job to the back of the queue instead of dropping it. */
+    private static void deferJob() {
+        Job job = pendingJob;
+        pendingJob = null;
+        pendingOutput = null;
+        snapshot.clear();
+        resultWarmup = 0;
+        if (!QUEUE.isEmpty()) {
+            QUEUE.pollFirst();
+        }
+        if (job != null) {
+            int tries = ATTEMPTS.merge(job.itemId(), 1, Integer::sum);
+            if (tries <= 6) {
+                QUEUE.addLast(job);
+                deferred++;
+            } else {
+                ATTEMPTS.remove(job.itemId());
+                TreeClient.feedback("recipetree.msg.skipped", nameOf(job.itemId()));
+            }
+        }
+        cooldown = 10;
+    }
+
+    /** Drops every queued job that needs one of these items (materials never arrived). */
+    public static void cancelJobsFor(java.util.Set<String> itemIds) {
+        if (itemIds == null || itemIds.isEmpty()) {
+            return;
+        }
+        boolean changed = false;
+        java.util.Iterator<Job> iterator = QUEUE.iterator();
+        while (iterator.hasNext()) {
+            Job job = iterator.next();
+            if (itemIds.contains(job.itemId())) {
+                iterator.remove();
+                changed = true;
+            }
+        }
+        if (changed) {
+            TreeClient.feedback("recipetree.msg.cancelled");
+        }
+    }
+
+    public static int completedCount() {
+        return completed;
+    }
+
+    public static int deferredCount() {
+        return deferred;
+    }
+
+    public static String currentItem() {
+        return pendingOutput;
+    }
+
     private static void skipJob() {
         pendingJob = null;
         pendingOutput = null;

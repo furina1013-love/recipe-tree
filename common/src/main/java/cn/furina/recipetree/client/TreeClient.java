@@ -211,6 +211,14 @@ public final class TreeClient {
         }
         if (shown > 0) {
             feedback("recipetree.msg.still_missing", missing.toString());
+            // materials really are not coming: drop the jobs that need them
+            java.util.Set<String> stuck = new java.util.HashSet<>();
+            for (java.util.Map.Entry<String, Integer> entry : checkItems.entrySet()) {
+                if (entry.getValue() - probe().count(entry.getKey()) > 0) {
+                    stuck.add(entry.getKey());
+                }
+            }
+            cn.furina.recipetree.craft.CraftExecutor.cancelJobsFor(stuck);
         }
         checkItems = null;
     }

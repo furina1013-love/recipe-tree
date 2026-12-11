@@ -64,5 +64,12 @@
   "recipetree.hud.idle": "Recipe tree",
   "recipetree.hud.materials": "Total materials",
   "recipetree.hud.none": "no materials yet",
-  "recipetree.hud.hint": "[K] open tree"
+  "recipetree.hud.hint": "[K] open tree",
+  "recipetree.progress.title": "Progress",
+  "recipetree.progress.running": "Now: %s",
+  "recipetree.progress.idle": "nothing running",
+  "recipetree.progress.pending": "Pending: %s",
+  "recipetree.progress.done": "Done: %s",
+  "recipetree.progress.deferred": "Deferred: %s",
+  "recipetree.msg.deferred": "Not ready yet, will retry after the rest: %s"
 }

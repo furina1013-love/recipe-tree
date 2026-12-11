@@ -119,10 +119,17 @@ public final class TreeScreen extends Screen {
             drawSelectedRecipe(graphics, canvasX, canvasY, canvasW, canvasH);
         }
 
+        int sideY = canvasY;
+        int sideH = canvasH;
+        if (settings().showProgress) {
+            drawProgress(graphics, width - 100, sideY, 88, 58);
+            sideY += 60;
+            sideH -= 60;
+        }
         if (showBatch) {
-            drawBatchPanel(graphics, width - 100, canvasY, 88, canvasH);
+            drawBatchPanel(graphics, width - 100, sideY, 88, sideH);
         } else {
-            TreeMaterialsPanel.draw(graphics, font, tree == null ? null : tree.root, width - 100, canvasY, 88, canvasH, tree == null ? 0xFF4A90D9 : tree.color);
+            TreeMaterialsPanel.draw(graphics, font, tree == null ? null : tree.root, width - 100, sideY, 88, sideH, tree == null ? 0xFF4A90D9 : tree.color);
         }
 
         if (tree != null && tree.root != null) {
@@ -132,6 +139,7 @@ public final class TreeScreen extends Screen {
                 cn.furina.recipetree.craft.Availability.request(plan.missing.keySet());
             }
         }
+        drawTopButtons(graphics, mouseX, mouseY);
         drawSwitches(graphics, mouseX, mouseY);
         drawBottomBar(graphics, mouseX, mouseY);
 
@@ -226,6 +234,67 @@ public final class TreeScreen extends Screen {
             }
         }
         return null;
+    }
+
+    private static final int TOP_BTN = 16;
+
+    /** Two small AE2-style buttons: toggle the progress panel, cancel the queue. */
+    private void drawTopButtons(GuiGraphics graphics, int mouseX, int mouseY) {
+        int bx = width - 12 - TOP_BTN * 2 - 4;
+        int by = 6;
+        boolean hoverProgress = mouseX >= bx && mouseX < bx + TOP_BTN && mouseY >= by && mouseY < by + TOP_BTN;
+        graphics.fill(bx, by, bx + TOP_BTN, by + TOP_BTN, hoverProgress ? 0xFF3B4A66 : 0xFF1C2130);
+        graphics.fill(bx, by, bx + TOP_BTN, by + 1, settings().showProgress ? 0xFF7FE07F : 0xFF3A3A4A);
+        graphics.drawString(font, "P", bx + 6, by + 4, 0xFFFFFFFF, false);
+
+        int cx = bx + TOP_BTN + 4;
+        boolean hoverCancel = mouseX >= cx && mouseX < cx + TOP_BTN && mouseY >= by && mouseY < by + TOP_BTN;
+        boolean busy = CraftExecutor.pendingCountNow() > 0;
+        graphics.fill(cx, by, cx + TOP_BTN, by + TOP_BTN, hoverCancel ? 0xFF663030 : 0xFF1C2130);
+        graphics.fill(cx, by, cx + TOP_BTN, by + 1, busy ? 0xFFFF8080 : 0xFF3A3A4A);
+        graphics.drawString(font, "X", cx + 6, by + 4, busy ? 0xFFFFB0B0 : 0xFF808080, false);
+    }
+
+    private boolean clickTopButtons(double mouseX, double mouseY) {
+        int bx = width - 12 - TOP_BTN * 2 - 4;
+        int by = 6;
+        if (mouseX >= bx && mouseX < bx + TOP_BTN && mouseY >= by && mouseY < by + TOP_BTN) {
+            settings().showProgress = !settings().showProgress;
+            TreeClient.get().save();
+            return true;
+        }
+        int cx = bx + TOP_BTN + 4;
+        if (mouseX >= cx && mouseX < cx + TOP_BTN && mouseY >= by && mouseY < by + TOP_BTN) {
+            CraftExecutor.clearQueue();
+            TreeClient.feedback("recipetree.msg.cancelled");
+            return true;
+        }
+        return false;
+    }
+
+    /** Progress readout: what runs now, how many are left, how many are done. */
+    private void drawProgress(GuiGraphics graphics, int x, int y, int w, int h) {
+        graphics.fill(x, y, x + w, y + h, 0xE0141820);
+        graphics.fill(x, y, x + w, y + 1, 0xFF7FE07F);
+        graphics.drawString(font, Component.translatable("recipetree.progress.title"), x + 4, y + 4, 0xFFFFFFFF, false);
+        String current = CraftExecutor.currentItem();
+        String running = current == null
+                ? Component.translatable("recipetree.progress.idle").getString()
+                : new cn.furina.recipetree.core.ItemKey(current, 1).displayName();
+        int line = y + 16;
+        graphics.drawString(font, Component.translatable("recipetree.progress.running", trim(running, 52)).getString(),
+                x + 4, line, 0xFFB0FFB0, false);
+        line += 11;
+        graphics.drawString(font, Component.translatable("recipetree.progress.pending", CraftExecutor.pendingCountNow()).getString(),
+                x + 4, line, 0xFFB0D0FF, false);
+        line += 11;
+        graphics.drawString(font, Component.translatable("recipetree.progress.done", CraftExecutor.completedCount()).getString(),
+                x + 4, line, 0xFFFFE080, false);
+        line += 11;
+        if (CraftExecutor.deferredCount() > 0) {
+            graphics.drawString(font, Component.translatable("recipetree.progress.deferred", CraftExecutor.deferredCount()).getString(),
+                    x + 4, line, 0xFFFF9090, false);
+        }
     }
 
     private void drawTabs(GuiGraphics graphics) {
@@ -427,6 +496,9 @@ public final class TreeScreen extends Screen {
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (pickingNode != null) {
             return pickerClick(mouseX, mouseY);
+        }
+        if (button == 0 && clickTopButtons(mouseX, mouseY)) {
+            return true;
         }
         TreeStore store = TreeClient.get().store();
         CraftTree clickedTab = null;

@@ -64,5 +64,12 @@
   "recipetree.hud.idle": "配方树",
   "recipetree.hud.materials": "总材料",
   "recipetree.hud.none": "暂无材料",
-  "recipetree.hud.hint": "[K] 打开配方树"
+  "recipetree.hud.hint": "[K] 打开配方树",
+  "recipetree.progress.title": "合成进度",
+  "recipetree.progress.running": "正在执行：%s",
+  "recipetree.progress.idle": "空闲",
+  "recipetree.progress.pending": "待处理：%s",
+  "recipetree.progress.done": "已处理：%s",
+  "recipetree.progress.deferred": "延后：%s",
+  "recipetree.msg.deferred": "暂时没出来，先放后面，等其它做完再试：%s"
 }
