@@ -19,7 +19,9 @@ public final class TreeConfig {
     public int maxTreeDepth = 16;
 
     /** Config schema version; bumped when keys move or disappear. */
-    public int configVersion = 2;
+    public int configVersion = 3;
+    /** Test mode: write a debug log to config/recipetree/debug.log. */
+    public boolean testMode = false;
 
 
     /** Show the recipe-tree button on JEI recipe pages. */

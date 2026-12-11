@@ -15,6 +15,8 @@ public final class RecipeTreeNeoForge {
 
     public RecipeTreeNeoForge(IEventBus modBus, ModContainer container) {
         upgradeConfigFile();
+        cn.furina.recipetree.debug.DebugLog.setup(
+                net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get(), true);
         container.registerConfig(ModConfig.Type.COMMON, NeoConfig.SPEC);
         modBus.addListener(NeoConfig::onLoad);
         modBus.addListener(NeoNetwork::register);

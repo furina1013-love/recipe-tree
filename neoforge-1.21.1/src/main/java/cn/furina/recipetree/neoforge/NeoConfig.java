@@ -16,6 +16,7 @@ public final class NeoConfig {
     private static final ModConfigSpec.IntValue EXTRACT_RANGE;
     private static final ModConfigSpec.BooleanValue USE_SIA;
     private static final ModConfigSpec.IntValue CONFIG_VERSION;
+    private static final ModConfigSpec.BooleanValue TEST_MODE;
     private static final ModConfigSpec.IntValue MAX_DEPTH;
     private static final ModConfigSpec.BooleanValue BUTTON_RECIPE;
     private static final ModConfigSpec.BooleanValue BUTTON_BOOKMARK;
@@ -30,7 +31,9 @@ public final class NeoConfig {
         EXTRACT_RANGE = builder.comment("取材料半径（格）/ Radius for pulling ingredients out of nearby containers")
                 .defineInRange("extractRange", 10, 1, 32);
         CONFIG_VERSION = builder.comment("配置结构版本（结构变动时会自动升级）/ Config schema version")
-                .defineInRange("configVersion", 2, 1, 99);
+                .defineInRange("configVersion", 3, 1, 99);
+        TEST_MODE = builder.comment("测试模式：写入 config/recipetree/debug.log / Test mode debug log")
+                .define("testMode", false);
         USE_SIA = builder.comment("装了精妙操作时复用其存储适配器取材料（任意半径）/ Use SIA storage adapters when installed")
                 .define("useSophisticatedItemActions", true);
         MAX_DEPTH = builder.comment("配方树最大深度 / Maximum tree depth")
@@ -65,6 +68,7 @@ public final class NeoConfig {
         TREE.extractRange = EXTRACT_RANGE.get();
         TREE.useSophisticatedItemActions = USE_SIA.get();
         TREE.configVersion = CONFIG_VERSION.get();
+        TREE.testMode = TEST_MODE.get();
         TREE.maxTreeDepth = MAX_DEPTH.get();
         TREE.showRecipeTreeButton = BUTTON_RECIPE.get();
         TREE.showBookmarkButton = BUTTON_BOOKMARK.get();

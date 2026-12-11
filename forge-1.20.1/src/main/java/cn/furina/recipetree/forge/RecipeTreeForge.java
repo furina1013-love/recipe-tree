@@ -17,6 +17,8 @@ public final class RecipeTreeForge {
     public RecipeTreeForge() {
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
         upgradeConfigFile();
+        cn.furina.recipetree.debug.DebugLog.setup(
+                net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get(), true);
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, ForgeConfig.SPEC);
         modBus.addListener(ForgeConfig::onLoad);
         modBus.addListener(this::commonSetup);

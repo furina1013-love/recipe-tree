@@ -26,9 +26,7 @@ public final class MaterialRequester {
         if (ref == null) {
             return;
         }
-        if (SophisticatedItemActionsCompat.restock(ref, false)) {
-            return;
-        }
+        SophisticatedItemActionsCompat.restock(ref, false);
         InventoryProbe probe = TreeClient.get().probe();
         for (IngredientSlot slot : ref.inputs) {
             ItemKey pick = pick(slot, probe);
@@ -47,9 +45,7 @@ public final class MaterialRequester {
             return;
         }
         if (node.hasRecipe()) {
-            if (SophisticatedItemActionsCompat.restock(node.recipe, node.target != null && node.target.count > 1)) {
-                return;
-            }
+            SophisticatedItemActionsCompat.restock(node.recipe, node.target != null && node.target.count > 1);
             requestFor(node.recipe);
             return;
         }

@@ -140,10 +140,7 @@ public final class CraftExecutor {
         Job job = null;
         while (!QUEUE.isEmpty()) {
             Job candidate = QUEUE.peekFirst();
-            if (TreeClient.get().probe().hasAny(candidate.targets(), candidate.count())) {
-                QUEUE.pollFirst();
-                continue;
-            }
+
             if (JeiBridge.get().hasTransfer(candidate.ref())) {
                 job = candidate;
                 break;
@@ -175,6 +172,8 @@ public final class CraftExecutor {
             }
         }
         gridStuck = 0;
+        cn.furina.recipetree.debug.DebugLog.log("transfer " + job.itemId() + " x" + job.count()
+                + " recipe=" + job.ref().recipeId + " menu=" + menu.getClass().getSimpleName());
         if (JeiBridge.get().transfer(job.ref(), menu, true)) {
             pendingJob = job;
             TreeClient.feedback("recipetree.msg.crafting", nameOf(job.itemId()), QUEUE.size());
