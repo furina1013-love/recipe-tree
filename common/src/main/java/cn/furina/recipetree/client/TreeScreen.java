@@ -249,7 +249,7 @@ public final class TreeScreen extends Screen {
 
         int cx = bx + TOP_BTN + 4;
         boolean hoverCancel = mouseX >= cx && mouseX < cx + TOP_BTN && mouseY >= by && mouseY < by + TOP_BTN;
-        boolean busy = CraftExecutor.pendingCountNow() > 0;
+        boolean busy = CraftExecutor.pendingCount() > 0;
         graphics.fill(cx, by, cx + TOP_BTN, by + TOP_BTN, hoverCancel ? 0xFF663030 : 0xFF1C2130);
         graphics.fill(cx, by, cx + TOP_BTN, by + 1, busy ? 0xFFFF8080 : 0xFF3A3A4A);
         graphics.drawString(font, "X", cx + 6, by + 4, busy ? 0xFFFFB0B0 : 0xFF808080, false);
@@ -285,7 +285,7 @@ public final class TreeScreen extends Screen {
         graphics.drawString(font, Component.translatable("recipetree.progress.running", trim(running, 52)).getString(),
                 x + 4, line, 0xFFB0FFB0, false);
         line += 11;
-        graphics.drawString(font, Component.translatable("recipetree.progress.pending", CraftExecutor.pendingCountNow()).getString(),
+        graphics.drawString(font, Component.translatable("recipetree.progress.pending", CraftExecutor.pendingCount()).getString(),
                 x + 4, line, 0xFFB0D0FF, false);
         line += 11;
         graphics.drawString(font, Component.translatable("recipetree.progress.done", CraftExecutor.completedCount()).getString(),
