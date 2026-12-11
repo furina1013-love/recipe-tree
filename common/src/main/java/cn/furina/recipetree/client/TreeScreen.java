@@ -116,7 +116,6 @@ public final class TreeScreen extends Screen {
             for (TreeLayout.NodePos pos : layout.nodes) {
                 drawNode(graphics, pos, originX, originY, pos == selectedPos(), pos == hovered);
             }
-            drawSelectedRecipe(graphics, canvasX, canvasY, canvasW, canvasH);
         }
 
         int sideY = canvasY;
@@ -156,24 +155,6 @@ public final class TreeScreen extends Screen {
         if (pickingNode != null) {
             drawPicker(graphics, mouseX, mouseY);
         }
-    }
-
-    private void drawSelectedRecipe(GuiGraphics graphics, int canvasX, int canvasY, int canvasW, int canvasH) {
-        TreeNode current = TreeSelection.node();
-        if (current == null || !current.hasRecipe() || !JeiBridge.available()) {
-            return;
-        }
-        JeiBridge.Resolved resolved = JeiBridge.get().resolve(current.recipe);
-        if (resolved == null) {
-            return;
-        }
-        int w = Math.min(Math.max(120, 24 + resolved.layout.getRecipeSlotsView().getSlotViews().size() * 18), 200);
-        int x = canvasX + canvasW - w - 6;
-        int y = canvasY + canvasH - 68;
-        graphics.fill(x, y, x + w, y + 62, 0xE0181820);
-        graphics.fill(x, y, x + w, y + 1, 0xFF4A90D9);
-        resolved.layout.setPosition(x + 4, y + 4);
-        resolved.layout.drawRecipe(graphics, x + 4, y + 4);
     }
 
     private void drawBatchPanel(GuiGraphics graphics, int x, int y, int w, int h) {
