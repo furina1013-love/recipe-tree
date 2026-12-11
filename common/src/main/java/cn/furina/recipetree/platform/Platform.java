@@ -28,6 +28,10 @@ public interface Platform {
     /** True when the client is connected to a server running this mod (extraction requests work). */
     boolean hasServerChannel();
 
+    /** Server side: pull these items out of nearby storage into the player inventory. */
+    default void serverTake(net.minecraft.server.level.ServerPlayer player, java.util.Map<String, Integer> items) {
+    }
+
     /** Ask the server to craft these recipes directly (needs the mod on the server). */
     default boolean requestServerCraft(java.util.List<String> recipeIds, java.util.List<Integer> times) {
         return false;

@@ -37,6 +37,23 @@ public final class ServerCrafter {
         int done = 0;
         for (int i = 0; i < Math.max(1, times); i++) {
             if (!hasAll(player, recipe)) {
+                // ask the server side extractor to fetch what is missing from storage
+                java.util.Map<String, Integer> missing = new java.util.LinkedHashMap<>();
+                for (Ingredient ingredient : recipe.getIngredients()) {
+                    if (ingredient.isEmpty()) {
+                        continue;
+                    }
+                    ItemStack sample = ingredient.getItems().length > 0 ? ingredient.getItems()[0] : ItemStack.EMPTY;
+                    if (sample.isEmpty()) {
+                        continue;
+                    }
+                    String id = net.minecraft.core.registries.BuiltInRegistries.ITEM
+                            .getKey(sample.getItem()).toString();
+                    missing.merge(id, 1, Integer::sum);
+                }
+                cn.furina.recipetree.platform.Platform.get().serverTake(player, missing);
+            }
+            if (!hasAll(player, recipe)) {
                 break;
             }
             consumeAll(player, recipe);

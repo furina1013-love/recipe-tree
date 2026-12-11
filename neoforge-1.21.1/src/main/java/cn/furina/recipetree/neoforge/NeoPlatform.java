@@ -59,6 +59,11 @@ public final class NeoPlatform implements Platform {
     }
 
     @Override
+    public void serverTake(net.minecraft.server.level.ServerPlayer player, java.util.Map<String, Integer> items) {
+        ServerExtraction.takeAll(player, items);
+    }
+
+    @Override
     public boolean requestServerCraft(java.util.List<String> recipeIds, java.util.List<Integer> times) {
         return NeoNetwork.sendServerCraft(recipeIds, times);
     }
