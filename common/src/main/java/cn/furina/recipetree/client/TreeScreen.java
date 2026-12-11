@@ -1029,7 +1029,15 @@ public final class TreeScreen extends Screen {
                 } else {
                     next = current + (delta > 0 ? 1 : -1);
                 }
-                TreeClient.get().store().setBuildCount(candidate.id, Math.max(1, Math.min(9999, next)));
+                int clamped = Math.max(1, Math.min(9999, next));
+                TreeClient.get().store().setBuildCount(candidate.id, clamped);
+                if (candidate.root != null && candidate.root.target != null) {
+                    candidate.root.target.count = clamped;
+                    TreePlanner.expand(candidate.root, TreeClient.context());
+                }
+                if (tree != null && tree.id.equals(candidate.id)) {
+                    rebuild();
+                }
                 TreeClient.get().save();
                 return true;
             }

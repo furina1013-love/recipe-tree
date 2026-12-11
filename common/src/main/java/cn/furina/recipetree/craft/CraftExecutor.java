@@ -192,7 +192,7 @@ public final class CraftExecutor {
                 ATTEMPTS.remove(job.itemId());
                 TreeClient.feedback("recipetree.msg.skipped", nameOf(job.itemId()));
             }
-            cooldown = attempt > 4 ? 10 : 20;
+            cooldown = attempt > 4 ? 10 : 6;
         }
     }
 
