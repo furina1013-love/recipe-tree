@@ -71,5 +71,9 @@
   "recipetree.progress.pending": "待处理：%s",
   "recipetree.progress.done": "已处理：%s",
   "recipetree.progress.deferred": "延后：%s",
-  "recipetree.msg.deferred": "暂时没出来，先放后面，等其它做完再试：%s"
+  "recipetree.msg.deferred": "暂时没出来，先放后面，等其它做完再试：%s",
+  "recipetree.tip.progress": "显示/隐藏合成进度",
+  "recipetree.tip.cancel": "取消当前全部制作",
+  "recipetree.msg.amount": "%s → %s",
+  "recipetree.msg.already_have": "你已经有 %s 了"
 }

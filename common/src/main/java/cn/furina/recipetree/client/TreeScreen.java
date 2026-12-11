@@ -253,6 +253,11 @@ public final class TreeScreen extends Screen {
         graphics.fill(cx, by, cx + TOP_BTN, by + TOP_BTN, hoverCancel ? 0xFF663030 : 0xFF1C2130);
         graphics.fill(cx, by, cx + TOP_BTN, by + 1, busy ? 0xFFFF8080 : 0xFF3A3A4A);
         graphics.drawString(font, "X", cx + 6, by + 4, busy ? 0xFFFFB0B0 : 0xFF808080, false);
+        if (hoverProgress) {
+            graphics.renderTooltip(font, Component.translatable("recipetree.tip.progress"), bx, by + TOP_BTN + 4);
+        } else if (hoverCancel) {
+            graphics.renderTooltip(font, Component.translatable("recipetree.tip.cancel"), cx, by + TOP_BTN + 4);
+        }
     }
 
     private boolean clickTopButtons(double mouseX, double mouseY) {
@@ -869,6 +874,9 @@ public final class TreeScreen extends Screen {
             return;
         }
         int before = CraftExecutor.pendingCount();
+        if (TreeClient.get().probe().hasAny(tree.root.targets(), tree.root.target.count)) {
+            TreeClient.feedback("recipetree.msg.already_have", tree.root.target.displayName());
+        }
         fitInventory(tree.root);
         TreePlanner.expand(tree.root, TreeClient.context());
         java.util.Map<String, Integer> needed = new java.util.LinkedHashMap<>();
@@ -971,9 +979,38 @@ public final class TreeScreen extends Screen {
         return scrollBatch(mouseX, mouseY, scrollY != 0 ? scrollY : scrollX);
     }
 
-    private boolean scrollBatch(double mouseX, double mouseY, double delta) {
-        if (!showBatch || delta == 0 || mouseX < width - 100 || mouseX >= width - 12) {
+    /** Wheel over a node changes how many of it the tree should make. */
+    private boolean adjustHoveredAmount(double mouseX, double mouseY, double delta) {
+        if (tree == null || tree.root == null) {
             return false;
+        }
+        int canvasY = TAB_H + 16;
+        int canvasW = width - 24 - 100;
+        int originX = 12 + canvasW / 2 - Math.max(layout.width, 1) / 2 + panX;
+        int originY = canvasY + 10 + panY;
+        TreeLayout.NodePos pos = layout.hit((int) mouseX - originX, (int) mouseY - originY);
+        if (pos == null || pos.node.target == null) {
+            return false;
+        }
+        int step = Screen.hasShiftDown() ? 16 : 1;
+        int next = Math.max(1, Math.min(9999, pos.node.target.count + (delta > 0 ? step : -step)));
+        pos.node.target.count = next;
+        if (pos.node == tree.root) {
+            TreeClient.get().store().setBuildCount(tree.id, next);
+        }
+        TreePlanner.expand(tree.root, TreeClient.context());
+        rebuild();
+        TreeClient.get().save();
+        TreeClient.feedback("recipetree.msg.amount", pos.node.target.displayName(), next);
+        return true;
+    }
+
+    private boolean scrollBatch(double mouseX, double mouseY, double delta) {
+        if (delta == 0) {
+            return false;
+        }
+        if (!showBatch || mouseX < width - 100 || mouseX >= width - 12) {
+            return adjustHoveredAmount(mouseX, mouseY, delta);
         }
         int canvasY = TAB_H + 16;
         int canvasH = height - canvasY - 58;

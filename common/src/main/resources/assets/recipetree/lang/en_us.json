@@ -71,5 +71,9 @@
   "recipetree.progress.pending": "Pending: %s",
   "recipetree.progress.done": "Done: %s",
   "recipetree.progress.deferred": "Deferred: %s",
-  "recipetree.msg.deferred": "Not ready yet, will retry after the rest: %s"
+  "recipetree.msg.deferred": "Not ready yet, will retry after the rest: %s",
+  "recipetree.tip.progress": "Show/hide craft progress",
+  "recipetree.tip.cancel": "Cancel the whole craft queue",
+  "recipetree.msg.amount": "%s -> %s",
+  "recipetree.msg.already_have": "You already have %s"
 }

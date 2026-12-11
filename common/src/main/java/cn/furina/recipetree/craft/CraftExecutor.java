@@ -109,6 +109,9 @@ public final class CraftExecutor {
             }
             if (takeOutput(minecraft, screen.getMenu(), pendingOutput)) {
                 completeJob();
+                if (screen.getMenu() instanceof CraftingMenu) {
+                    clearGrid(screen.getMenu());
+                }
             } else if (--pendingDeadline <= 0) {
                 String failed = pendingOutput;
                 deferJob();
