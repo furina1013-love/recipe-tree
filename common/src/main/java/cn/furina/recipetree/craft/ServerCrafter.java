@@ -22,9 +22,8 @@ public final class ServerCrafter {
         if (id == null || player == null) {
             return 0;
         }
-        Recipe<?> found = player.level().getRecipeManager().byKey(id)
-                .map(net.minecraft.world.item.crafting.RecipeHolder::value).orElse(null);
-        if (!(found instanceof CraftingRecipe recipe)) {
+        var holder = player.level().getRecipeManager().byKey(id).orElse(null);
+        if (holder == null || !(holder.value() instanceof CraftingRecipe recipe)) {
             return 0;
         }
         int done = 0;
