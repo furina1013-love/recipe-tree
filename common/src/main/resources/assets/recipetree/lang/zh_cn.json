@@ -75,5 +75,9 @@
   "recipetree.tip.progress": "显示/隐藏合成进度",
   "recipetree.tip.cancel": "取消当前全部制作",
   "recipetree.msg.amount": "%s → %s",
-  "recipetree.msg.already_have": "你已经有 %s 了"
+  "recipetree.msg.already_have": "你已经有 %s 了",
+  "recipetree.msg.server_made": "服务端已代做 %s 个",
+  "recipetree.tip.server": "服务端代做（需服务端也装本模组）",
+  "recipetree.msg.no_server": "服务端没装本模组，无法代做",
+  "recipetree.msg.server_sent": "已把 %s 个步骤交给服务端"
 }

@@ -42,11 +42,25 @@ public final class ForgeNetwork {
                 .decoder(AvailabilityResponse::decode)
                 .consumerMainThread(AvailabilityResponse::handle)
                 .add();
+        channel.messageBuilder(ServerCraftRequest.class, 3)
+                .encoder(ServerCraftRequest::encode)
+                .decoder(ServerCraftRequest::decode)
+                .consumerMainThread(ServerCraftRequest::handle)
+                .add();
         READY = true;
     }
 
     public static SimpleChannel channel() {
         return channel;
+    }
+
+    public static boolean sendServerCraft(java.util.List<String> recipeIds, java.util.List<Integer> times) {
+        if (!READY || channel == null || recipeIds.isEmpty()) {
+            return false;
+        }
+        channel.sendToServer(new ServerCraftRequest(new java.util.ArrayList<>(recipeIds),
+                new java.util.ArrayList<>(times)));
+        return true;
     }
 
     public static void sendAvailabilityRequest(java.util.Set<String> itemIds) {
@@ -157,6 +171,49 @@ public final class ForgeNetwork {
         static void handle(AvailabilityResponse response, Supplier<NetworkEvent.Context> supplier) {
             NetworkEvent.Context context = supplier.get();
             context.enqueueWork(() -> cn.furina.recipetree.craft.Availability.accept(response.counts()));
+            context.setPacketHandled(true);
+        }
+    }
+
+    /** Client -> server: craft these recipes directly. */
+    public record ServerCraftRequest(java.util.List<String> recipeIds, java.util.List<Integer> times) {
+
+        void encode(FriendlyByteBuf buffer) {
+            buffer.writeVarInt(recipeIds.size());
+            for (int i = 0; i < recipeIds.size(); i++) {
+                buffer.writeUtf(recipeIds.get(i));
+                buffer.writeVarInt(times.size() > i ? times.get(i) : 1);
+            }
+        }
+
+        static ServerCraftRequest decode(FriendlyByteBuf buffer) {
+            int size = buffer.readVarInt();
+            java.util.List<String> ids = new java.util.ArrayList<>();
+            java.util.List<Integer> counts = new java.util.ArrayList<>();
+            for (int i = 0; i < size; i++) {
+                ids.add(buffer.readUtf());
+                counts.add(buffer.readVarInt());
+            }
+            return new ServerCraftRequest(ids, counts);
+        }
+
+        static void handle(ServerCraftRequest request, Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
+            context.enqueueWork(() -> {
+                ServerPlayer player = context.getSender();
+                if (player == null) {
+                    return;
+                }
+                int made = 0;
+                for (int i = 0; i < request.recipeIds().size(); i++) {
+                    int times = request.times().size() > i ? request.times().get(i) : 1;
+                    made += cn.furina.recipetree.craft.ServerCrafter.craft(player, request.recipeIds().get(i), times);
+                }
+                if (made > 0) {
+                    player.displayClientMessage(
+                            net.minecraft.network.chat.Component.translatable("recipetree.msg.server_made", made), true);
+                }
+            });
             context.setPacketHandled(true);
         }
     }

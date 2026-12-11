@@ -223,6 +223,11 @@ public final class TreeScreen extends Screen {
     private void drawTopButtons(GuiGraphics graphics, int mouseX, int mouseY) {
         int bx = width - 12 - TOP_BTN * 2 - 4;
         int by = 6;
+        int sx = bx - TOP_BTN - 4;
+        boolean hoverServer = mouseX >= sx && mouseX < sx + TOP_BTN && mouseY >= by && mouseY < by + TOP_BTN;
+        graphics.fill(sx, by, sx + TOP_BTN, by + TOP_BTN, hoverServer ? 0xFF3B4A66 : 0xFF1C2130);
+        graphics.fill(sx, by, sx + TOP_BTN, by + 1, 0xFF80E0FF);
+        graphics.drawString(font, "S", sx + 6, by + 4, 0xFFFFFFFF, false);
         boolean hoverProgress = mouseX >= bx && mouseX < bx + TOP_BTN && mouseY >= by && mouseY < by + TOP_BTN;
         graphics.fill(bx, by, bx + TOP_BTN, by + TOP_BTN, hoverProgress ? 0xFF3B4A66 : 0xFF1C2130);
         graphics.fill(bx, by, bx + TOP_BTN, by + 1, settings().showProgress ? 0xFF7FE07F : 0xFF3A3A4A);
@@ -234,16 +239,51 @@ public final class TreeScreen extends Screen {
         graphics.fill(cx, by, cx + TOP_BTN, by + TOP_BTN, hoverCancel ? 0xFF663030 : 0xFF1C2130);
         graphics.fill(cx, by, cx + TOP_BTN, by + 1, busy ? 0xFFFF8080 : 0xFF3A3A4A);
         graphics.drawString(font, "X", cx + 6, by + 4, busy ? 0xFFFFB0B0 : 0xFF808080, false);
-        if (hoverProgress) {
+        if (hoverServer) {
+            graphics.renderTooltip(font, Component.translatable("recipetree.tip.server"), sx, by + TOP_BTN + 4);
+        } else if (hoverProgress) {
             graphics.renderTooltip(font, Component.translatable("recipetree.tip.progress"), bx, by + TOP_BTN + 4);
         } else if (hoverCancel) {
             graphics.renderTooltip(font, Component.translatable("recipetree.tip.cancel"), cx, by + TOP_BTN + 4);
         }
     }
 
+    /** Hands the whole plan to the server, which crafts it without opening a menu. */
+    private void serverCraft() {
+        if (tree == null || tree.root == null) {
+            return;
+        }
+        TreePlanner.expand(tree.root, TreeClient.context());
+        cn.furina.recipetree.core.TreePlan plan =
+                cn.furina.recipetree.core.TreePlan.of(tree.root, TreeClient.get().probe());
+        java.util.List<String> ids = new java.util.ArrayList<>();
+        java.util.List<Integer> times = new java.util.ArrayList<>();
+        for (TreeNode node : plan.order) {
+            int crafts = plan.crafts.getOrDefault(node, 0);
+            if (crafts > 0 && node.recipe != null && node.recipe.recipeId != null) {
+                ids.add(node.recipe.recipeId);
+                times.add(crafts);
+            }
+        }
+        if (ids.isEmpty()) {
+            TreeClient.feedback("recipetree.msg.nothing");
+            return;
+        }
+        if (!cn.furina.recipetree.platform.Platform.get().requestServerCraft(ids, times)) {
+            TreeClient.feedback("recipetree.msg.no_server");
+            return;
+        }
+        TreeClient.feedback("recipetree.msg.server_sent", ids.size());
+    }
+
     private boolean clickTopButtons(double mouseX, double mouseY) {
         int bx = width - 12 - TOP_BTN * 2 - 4;
         int by = 6;
+        int sx = bx - TOP_BTN - 4;
+        if (mouseX >= sx && mouseX < sx + TOP_BTN && mouseY >= by && mouseY < by + TOP_BTN) {
+            serverCraft();
+            return true;
+        }
         if (mouseX >= bx && mouseX < bx + TOP_BTN && mouseY >= by && mouseY < by + TOP_BTN) {
             settings().showProgress = !settings().showProgress;
             TreeClient.get().save();

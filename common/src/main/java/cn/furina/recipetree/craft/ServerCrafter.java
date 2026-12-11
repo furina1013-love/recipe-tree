@@ -1,0 +1,82 @@
+package cn.furina.recipetree.craft;
+
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.Recipe;
+
+/**
+ * Server side crafting: consumes the ingredients from the player inventory and hands over the
+ * result, without needing an open crafting menu. Only used when the server also runs this mod.
+ */
+public final class ServerCrafter {
+
+    private ServerCrafter() {
+    }
+
+    /** Crafts {@code times} copies of {@code recipeId}; returns how many succeeded. */
+    public static int craft(ServerPlayer player, String recipeId, int times) {
+        ResourceLocation id = ResourceLocation.tryParse(recipeId == null ? "" : recipeId);
+        if (id == null || player == null) {
+            return 0;
+        }
+        Recipe<?> found = player.level().getRecipeManager().byKey(id).orElse(null);
+        if (!(found instanceof CraftingRecipe recipe)) {
+            return 0;
+        }
+        int done = 0;
+        for (int i = 0; i < Math.max(1, times); i++) {
+            if (!hasAll(player, recipe)) {
+                break;
+            }
+            consumeAll(player, recipe);
+            ItemStack out = recipe.getResultItem(player.level().registryAccess()).copy();
+            if (!out.isEmpty() && !player.getInventory().add(out)) {
+                player.drop(out, false);
+            }
+            done++;
+        }
+        return done;
+    }
+
+    private static boolean hasAll(ServerPlayer player, CraftingRecipe recipe) {
+        java.util.List<ItemStack> copy = new java.util.ArrayList<>();
+        for (ItemStack stack : player.getInventory().items) {
+            copy.add(stack.copy());
+        }
+        for (Ingredient ingredient : recipe.getIngredients()) {
+            if (ingredient.isEmpty()) {
+                continue;
+            }
+            int index = -1;
+            for (int i = 0; i < copy.size(); i++) {
+                if (!copy.get(i).isEmpty() && ingredient.test(copy.get(i))) {
+                    index = i;
+                    break;
+                }
+            }
+            if (index < 0) {
+                return false;
+            }
+            copy.get(index).shrink(1);
+        }
+        return true;
+    }
+
+    private static void consumeAll(ServerPlayer player, CraftingRecipe recipe) {
+        for (Ingredient ingredient : recipe.getIngredients()) {
+            if (ingredient.isEmpty()) {
+                continue;
+            }
+            for (ItemStack stack : player.getInventory().items) {
+                if (!stack.isEmpty() && ingredient.test(stack)) {
+                    stack.shrink(1);
+                    break;
+                }
+            }
+        }
+        player.getInventory().setChanged();
+    }
+}

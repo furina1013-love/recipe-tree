@@ -75,5 +75,9 @@
   "recipetree.tip.progress": "Show/hide craft progress",
   "recipetree.tip.cancel": "Cancel the whole craft queue",
   "recipetree.msg.amount": "%s -> %s",
-  "recipetree.msg.already_have": "You already have %s"
+  "recipetree.msg.already_have": "You already have %s",
+  "recipetree.msg.server_made": "Server crafted %s item(s)",
+  "recipetree.tip.server": "Server craft (needs the mod on the server)",
+  "recipetree.msg.no_server": "Server does not run this mod; server craft unavailable",
+  "recipetree.msg.server_sent": "Sent %s step(s) to the server"
 }

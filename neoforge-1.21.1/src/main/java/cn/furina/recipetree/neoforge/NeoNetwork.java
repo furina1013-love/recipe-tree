@@ -24,6 +24,7 @@ public final class NeoNetwork {
         PayloadRegistrar registrar = event.registrar("1");
         registrar.playToServer(TakeItemsPayload.TYPE, TakeItemsPayload.STREAM_CODEC, TakeItemsPayload::handle);
         registrar.playToServer(AvailabilityRequestPayload.TYPE, AvailabilityRequestPayload.STREAM_CODEC, AvailabilityRequestPayload::handle);
+        registrar.playToServer(ServerCraftPayload.TYPE, ServerCraftPayload.STREAM_CODEC, ServerCraftPayload::handle);
         registrar.playToClient(AvailabilityResponsePayload.TYPE, AvailabilityResponsePayload.STREAM_CODEC, AvailabilityResponsePayload::handle);
     }
 
@@ -42,6 +43,15 @@ public final class NeoNetwork {
         } catch (RuntimeException e) {
             return false;
         }
+    }
+
+    public static boolean sendServerCraft(java.util.List<String> recipeIds, java.util.List<Integer> times) {
+        if (recipeIds.isEmpty() || net.minecraft.client.Minecraft.getInstance().getConnection() == null) {
+            return false;
+        }
+        PacketDistributor.sendToServer(new ServerCraftPayload(new java.util.ArrayList<>(recipeIds),
+                new java.util.ArrayList<>(times)));
+        return true;
     }
 
     public static void sendAvailabilityRequest(java.util.Set<String> itemIds) {
@@ -128,6 +138,43 @@ public final class NeoNetwork {
 
         static void handle(AvailabilityResponsePayload payload, IPayloadContext context) {
             context.enqueueWork(() -> cn.furina.recipetree.craft.Availability.accept(payload.counts()));
+        }
+    }
+
+    public record ServerCraftPayload(java.util.List<String> recipeIds, java.util.List<Integer> times)
+            implements CustomPacketPayload {
+
+        public static final Type<ServerCraftPayload> TYPE =
+                new Type<>(ResourceLocation.fromNamespaceAndPath(RecipeTree.MODID, "server_craft"));
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, ServerCraftPayload> STREAM_CODEC =
+                StreamCodec.composite(
+                        ByteBufCodecs.collection(java.util.ArrayList::new, ByteBufCodecs.STRING_UTF8),
+                        ServerCraftPayload::recipeIds,
+                        ByteBufCodecs.collection(java.util.ArrayList::new, ByteBufCodecs.VAR_INT),
+                        ServerCraftPayload::times,
+                        ServerCraftPayload::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+
+        static void handle(ServerCraftPayload payload, IPayloadContext context) {
+            context.enqueueWork(() -> {
+                if (!(context.player() instanceof ServerPlayer player)) {
+                    return;
+                }
+                int made = 0;
+                for (int i = 0; i < payload.recipeIds().size(); i++) {
+                    int times = payload.times().size() > i ? payload.times().get(i) : 1;
+                    made += cn.furina.recipetree.craft.ServerCrafter.craft(player, payload.recipeIds().get(i), times);
+                }
+                if (made > 0) {
+                    player.displayClientMessage(
+                            net.minecraft.network.chat.Component.translatable("recipetree.msg.server_made", made), true);
+                }
+            });
         }
     }
 }

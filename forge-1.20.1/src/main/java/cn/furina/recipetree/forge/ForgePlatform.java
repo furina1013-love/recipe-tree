@@ -63,6 +63,11 @@ public final class ForgePlatform implements Platform {
     }
 
     @Override
+    public boolean requestServerCraft(java.util.List<String> recipeIds, java.util.List<Integer> times) {
+        return ForgeNetwork.sendServerCraft(recipeIds, times);
+    }
+
+    @Override
     public void requestAvailability(java.util.Set<String> itemIds) {
         ForgeNetwork.sendAvailabilityRequest(itemIds);
     }

@@ -59,6 +59,11 @@ public final class NeoPlatform implements Platform {
     }
 
     @Override
+    public boolean requestServerCraft(java.util.List<String> recipeIds, java.util.List<Integer> times) {
+        return NeoNetwork.sendServerCraft(recipeIds, times);
+    }
+
+    @Override
     public void requestAvailability(java.util.Set<String> itemIds) {
         NeoNetwork.sendAvailabilityRequest(itemIds);
     }

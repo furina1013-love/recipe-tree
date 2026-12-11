@@ -28,6 +28,11 @@ public interface Platform {
     /** True when the client is connected to a server running this mod (extraction requests work). */
     boolean hasServerChannel();
 
+    /** Ask the server to craft these recipes directly (needs the mod on the server). */
+    default boolean requestServerCraft(java.util.List<String> recipeIds, java.util.List<Integer> times) {
+        return false;
+    }
+
     /** Ask the server how many of these items exist in nearby storage. */
     default void requestAvailability(java.util.Set<String> itemIds) {
     }
