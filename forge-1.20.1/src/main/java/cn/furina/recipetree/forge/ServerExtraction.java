@@ -106,6 +106,7 @@ public final class ServerExtraction {
                 }
             }
         }
+        logResult(requested, remaining);
     }
 
     /** Counts the requested items in the player inventory, worn containers and nearby storage. */
@@ -178,7 +179,6 @@ public final class ServerExtraction {
         found.sort(Comparator.comparingDouble(pos -> pos.distSqr(center)));
         CACHE.put(player.getUUID(), new Cache(found, now));
         return found;
-        logResult(requested, remaining);
     }
 
     /** Logs what the take pass actually found, only in test mode. */
