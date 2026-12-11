@@ -42,6 +42,7 @@ public final class CraftExecutor {
     /** True while the server is doing the crafting, so the client queue stays idle. */
     private static boolean serverMode;
     private static int deferred;
+    private static final java.util.Map<String, Integer> MISSES = new java.util.HashMap<>();
 
     private CraftExecutor() {
     }
@@ -68,9 +69,7 @@ public final class CraftExecutor {
         serverMode = false;
         for (Job job : QUEUE) {
             if (job.itemId().equals(itemId)) {
-                Job merged = new Job(itemId, job.count() + Math.max(1, count), job.ref(), job.targets());
-                QUEUE.remove(job);
-                QUEUE.addFirst(merged);
+                cn.furina.recipetree.debug.DebugLog.log("queue dedupe " + itemId);
                 return;
             }
         }
@@ -120,8 +119,16 @@ public final class CraftExecutor {
                 }
             } else if (--pendingDeadline <= 0) {
                 String failed = pendingOutput;
-                deferJob();
-                TreeClient.feedback("recipetree.msg.deferred", nameOf(failed));
+                String missKey = failed == null ? "" : failed;
+                int misses = MISSES.merge(missKey, 1, Integer::sum);
+                if (misses >= 2) {
+                    MISSES.remove(missKey);
+                    skipJob();
+                    TreeClient.feedback("recipetree.msg.skipped", nameOf(failed));
+                } else {
+                    deferJob();
+                    TreeClient.feedback("recipetree.msg.deferred", nameOf(failed));
+                }
             }
             return;
         }
@@ -180,10 +187,11 @@ public final class CraftExecutor {
         gridStuck = 0;
         cn.furina.recipetree.debug.DebugLog.log("transfer " + job.itemId() + " x" + job.count()
                 + " recipe=" + job.ref().recipeId + " menu=" + menu.getClass().getSimpleName());
+        java.util.Map<Integer, Integer> before = snapshotCounts(menu, job.itemId());
         if (JeiBridge.get().transfer(job.ref(), menu, true)) {
             pendingJob = job;
             TreeClient.feedback("recipetree.msg.crafting", nameOf(job.itemId()), QUEUE.size());
-            snapshot = snapshotCounts(menu, job.itemId());
+            snapshot = before;
             pendingOutput = job.itemId();
             pendingDeadline = Math.max(20, config.machineTimeoutSeconds * 20);
             resultWarmup = 6;
@@ -366,6 +374,7 @@ public final class CraftExecutor {
     private static void reset() {
         QUEUE.clear();
         ATTEMPTS.clear();
+        MISSES.clear();
         gridStuck = 0;
         resultWarmup = 0;
         pendingJob = null;
@@ -460,6 +469,14 @@ public final class CraftExecutor {
             Slot result = backpackGrid.result();
             if (result.hasItem() && minecraft.gameMode != null) {
                 minecraft.gameMode.handleInventoryMouseClick(menu.containerId, result.index, 0, ClickType.QUICK_MOVE, minecraft.player);
+                return true;
+            }
+            return false;
+        }
+        if (menu instanceof CraftingMenu) {
+            Slot result = menu.getSlot(0);
+            if (result.hasItem() && minecraft.gameMode != null) {
+                minecraft.gameMode.handleInventoryMouseClick(menu.containerId, 0, 0, ClickType.QUICK_MOVE, minecraft.player);
                 return true;
             }
             return false;

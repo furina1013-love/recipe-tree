@@ -585,6 +585,10 @@ public final class TreeScreen extends Screen {
                 if (button == 0 && tryNodeActions(pos, mouseX, mouseY)) {
                     return true;
                 }
+                if (button == 1 && Screen.hasShiftDown()) {
+                    clearRecipe(pos.node);
+                    return true;
+                }
                 onNodeClick(pos, button);
                 return true;
             }
@@ -859,6 +863,23 @@ public final class TreeScreen extends Screen {
         rebuild();
         TreeClient.get().save();
         TreeClient.feedback("recipetree.msg.switched", node.target.displayName());
+    }
+
+    /** Drops the recipe of a node so the tree stops asking for its ingredients. */
+    private void clearRecipe(TreeNode node) {
+        if (node == null || !node.hasRecipe()) {
+            return;
+        }
+        node.recipe = null;
+        node.children.clear();
+        node.expanded = false;
+        if (node.target != null) {
+            TreeClient.get().store().setDefaultRecipe(node.target.id, null);
+        }
+        TreePlanner.expand(tree.root, TreeClient.context());
+        rebuild();
+        TreeClient.get().save();
+        TreeClient.feedback("recipetree.msg.recipe_cleared", displayOf(node));
     }
 
     private void onNodeClick(TreeLayout.NodePos pos, int button) {

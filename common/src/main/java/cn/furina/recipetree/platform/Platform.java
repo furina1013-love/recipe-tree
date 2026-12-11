@@ -49,15 +49,7 @@ public interface Platform {
         items.forEach(this::requestTakeItems);
     }
 
-    /** Counts the item inside inventory item handlers (backpacks) and worn/offhand containers. */
-    default int countExtra(net.minecraft.world.entity.player.Player player, String itemId) {
-        return 0;
-    }
 
-    /** Pulls the item out of inventory item handlers (backpacks). */
-    default int extractExtra(net.minecraft.world.entity.player.Player player, String itemId, int count) {
-        return 0;
-    }
 
     /** Places a vanilla crafting recipe like the recipe book does; loaders without support return false. */
     default boolean placeRecipe(net.minecraft.world.inventory.AbstractContainerMenu menu, String recipeId, boolean maxItems) {

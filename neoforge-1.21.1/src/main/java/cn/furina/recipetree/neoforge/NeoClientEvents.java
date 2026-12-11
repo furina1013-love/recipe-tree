@@ -2,12 +2,14 @@ package cn.furina.recipetree.neoforge;
 
 import cn.furina.recipetree.RecipeTree;
 import cn.furina.recipetree.client.BookmarkButton;
+import cn.furina.recipetree.client.CraftHud;
 import cn.furina.recipetree.client.TreeClient;
 import cn.furina.recipetree.client.TreeScreen;
 import cn.furina.recipetree.craft.CraftExecutor;
 import cn.furina.recipetree.platform.Platform;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -39,6 +41,16 @@ public final class NeoClientEvents {
         if (BookmarkButton.click(screen, event.getMouseX(), event.getMouseY())) {
             event.setCanceled(true);
         }
+    }
+
+    @SubscribeEvent
+    public static void onHud(RenderGuiEvent.Post event) {
+        if (Minecraft.getInstance().screen != null) {
+            return;
+        }
+        CraftHud.render(event.getGuiGraphics(),
+                Minecraft.getInstance().getWindow().getGuiScaledWidth(),
+                Minecraft.getInstance().getWindow().getGuiScaledHeight());
     }
 
     @SubscribeEvent

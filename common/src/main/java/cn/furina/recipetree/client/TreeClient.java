@@ -71,7 +71,6 @@ public final class TreeClient {
                     total += stack.getCount();
                 }
             }
-            total += Platform.get().countExtra(player, itemId);
             return total;
         };
     }

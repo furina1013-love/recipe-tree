@@ -45,7 +45,6 @@ public final class ServerExtraction {
         cn.furina.recipetree.debug.DebugLog.log("take request " + remaining);
         for (Map.Entry<String, Integer> entry : new ArrayList<>(remaining.entrySet())) {
             int need = entry.getValue();
-            need -= Platform.get().extractExtra(player, entry.getKey(), need);
             if (need > 0 && config.useSophisticatedItemActions) {
                 need -= SiaHandlers.tryExtract(player, entry.getKey(), need, range);
             }
@@ -119,7 +118,7 @@ public final class ServerExtraction {
             if (id == null || id.isEmpty()) {
                 continue;
             }
-            int total = Platform.get().countExtra(player, id);
+            int total = 0;
             for (ItemStack stack : player.getInventory().items) {
                 if (!stack.isEmpty() && id.equals(Platform.get().itemId(stack.getItem()))) {
                     total += stack.getCount();

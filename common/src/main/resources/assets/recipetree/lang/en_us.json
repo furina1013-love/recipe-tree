@@ -39,7 +39,7 @@
   "recipetree.hint.ctrl": "Ctrl+Left: take + craft",
   "recipetree.hint.middle": "Middle: queue this node",
   "recipetree.hint.right": "Right: expand/collapse",
-  "recipetree.hint.shift_right": "Shift+Right: remove branch",
+  "recipetree.hint.shift_right": "Shift+Right: remove this recipe",
   "recipetree.msg.switched": "Switched to %s",
   "recipetree.msg.needed": "Still missing %s material type(s)",
   "recipetree.picker.title": "Choose material",
@@ -83,5 +83,6 @@
   "recipetree.progress.server": "Server crafting",
   "recipetree.progress.server_made": "Made: %s",
   "recipetree.progress.server_done": "Finished",
-  "recipetree.progress.server_running": "Running..."
+  "recipetree.progress.server_running": "Running...",
+  "recipetree.msg.recipe_cleared": "Removed recipe of %s"
 }
