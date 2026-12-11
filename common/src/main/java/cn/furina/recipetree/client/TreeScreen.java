@@ -128,9 +128,9 @@ public final class TreeScreen extends Screen {
         }
         if (showBatch) {
             drawBatchPanel(graphics, width - 100, sideY, 88, sideH);
-        } else {
-            TreeMaterialsPanel.draw(graphics, font, tree == null ? null : tree.root, width - 100, sideY, 88, sideH, tree == null ? 0xFF4A90D9 : tree.color);
         }
+        TreeMaterialsPanel.drawStrip(graphics, font, tree == null ? null : tree.root,
+                canvasX, canvasY + canvasH - 40, canvasW, 40, tree == null ? 0xFF4A90D9 : tree.color);
 
         if (tree != null && tree.root != null) {
             cn.furina.recipetree.core.TreePlan plan =

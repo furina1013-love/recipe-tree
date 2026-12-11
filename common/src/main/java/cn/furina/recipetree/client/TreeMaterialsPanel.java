@@ -49,4 +49,32 @@ public final class TreeMaterialsPanel {
             graphics.drawString(font, Component.translatable("recipetree.screen.total.empty"), x + 4, y + 18, 0xFF909090, false);
         }
     }
+
+    /** Total materials as one horizontal strip under the tree. */
+    public static void drawStrip(GuiGraphics graphics, Font font, TreeNode root, int x, int y, int width, int height, int color) {
+        graphics.fill(x, y, x + width, y + height, 0xE0141820);
+        graphics.fill(x, y, x + width, y + 1, 0xFF4A90D9);
+        graphics.drawString(font, Component.translatable("recipetree.screen.total"), x + 4, y + 3, 0xFFFFFFFF, false);
+        if (root == null) {
+            return;
+        }
+        TreePlan plan = TreePlan.of(root, TreeClient.get().probe());
+        int cx = x + 4;
+        int cy = y + 15;
+        for (Map.Entry<String, Integer> entry : plan.total.entrySet()) {
+            if (cx + 40 > x + width) {
+                break;
+            }
+            ItemStack stack = new ItemKey(entry.getKey(), entry.getValue()).stack(1);
+            if (stack.isEmpty()) {
+                continue;
+            }
+            int lack = plan.missing.getOrDefault(entry.getKey(), 0);
+            graphics.fill(cx, cy - 1, cx + 18, cy + 17, lack > 0 ? 0xFFFF8080 : color);
+            graphics.renderItem(stack, cx + 1, cy);
+            String text = String.valueOf(entry.getValue());
+            graphics.drawString(font, text, cx + 20, cy + 9, lack > 0 ? 0xFFFF8080 : 0xFF7FE07F, true);
+            cx += 20 + font.width(text) + 6;
+        }
+    }
 }
