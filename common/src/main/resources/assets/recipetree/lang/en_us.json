@@ -59,5 +59,10 @@
   "recipetree.msg.fill_once": "Filling one craft of %s",
   "recipetree.msg.no_transfer": "%s cannot be placed automatically",
   "recipetree.msg.machine_needed": "%s branch(es) need a machine; materials were pulled for them",
-  "recipetree.msg.fitted": "Inventory space limits this to %s"
+  "recipetree.msg.fitted": "Inventory space limits this to %s",
+  "recipetree.hud.running": "Crafting (%s)",
+  "recipetree.hud.idle": "Recipe tree",
+  "recipetree.hud.materials": "Total materials",
+  "recipetree.hud.none": "no materials yet",
+  "recipetree.hud.hint": "[K] open tree"
 }

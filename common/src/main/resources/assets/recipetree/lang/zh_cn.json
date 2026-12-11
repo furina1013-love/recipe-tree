@@ -59,5 +59,10 @@
   "recipetree.msg.fill_once": "正在填一次：%s",
   "recipetree.msg.no_transfer": "%s 无法自动摆料",
   "recipetree.msg.machine_needed": "有 %s 项需要到机器里做，材料已给你取来",
-  "recipetree.msg.fitted": "背包放不下，已降到 %s 份"
+  "recipetree.msg.fitted": "背包放不下，已降到 %s 份",
+  "recipetree.hud.running": "正在制作（%s 项）",
+  "recipetree.hud.idle": "配方树",
+  "recipetree.hud.materials": "总材料",
+  "recipetree.hud.none": "暂无材料",
+  "recipetree.hud.hint": "[K] 打开配方树"
 }
