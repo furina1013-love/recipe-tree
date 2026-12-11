@@ -22,8 +22,16 @@ public final class ServerCrafter {
         if (id == null || player == null) {
             return 0;
         }
-        var holder = player.level().getRecipeManager().byKey(id).orElse(null);
-        if (holder == null || !(holder.value() instanceof CraftingRecipe recipe)) {
+        Object raw = player.level().getRecipeManager().byKey(id).orElse(null);
+        Object value = raw;
+        if (raw != null && !(raw instanceof Recipe<?>)) {
+            try {
+                value = raw.getClass().getMethod("value").invoke(raw);
+            } catch (ReflectiveOperationException ignored) {
+                return 0;
+            }
+        }
+        if (!(value instanceof CraftingRecipe recipe)) {
             return 0;
         }
         int done = 0;
