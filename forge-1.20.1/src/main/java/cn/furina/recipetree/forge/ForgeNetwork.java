@@ -47,6 +47,11 @@ public final class ForgeNetwork {
                 .decoder(ServerCraftRequest::decode)
                 .consumerMainThread(ServerCraftRequest::handle)
                 .add();
+        channel.messageBuilder(ServerCraftResult.class, 4)
+                .encoder(ServerCraftResult::encode)
+                .decoder(ServerCraftResult::decode)
+                .consumerMainThread(ServerCraftResult::handle)
+                .add();
         READY = true;
     }
 
@@ -209,11 +214,30 @@ public final class ForgeNetwork {
                     int times = request.times().size() > i ? request.times().get(i) : 1;
                     made += cn.furina.recipetree.craft.ServerCrafter.craft(player, request.recipeIds().get(i), times);
                 }
-                if (made > 0) {
-                    player.displayClientMessage(
-                            net.minecraft.network.chat.Component.translatable("recipetree.msg.server_made", made), true);
+                if (channel != null) {
+                    channel.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> player),
+                            new ServerCraftResult(made, true));
                 }
             });
+            context.setPacketHandled(true);
+        }
+    }
+
+    /** Server -> client: how many items the server crafted for us. */
+    public record ServerCraftResult(int made, boolean done) {
+
+        void encode(FriendlyByteBuf buffer) {
+            buffer.writeVarInt(made);
+            buffer.writeBoolean(done);
+        }
+
+        static ServerCraftResult decode(FriendlyByteBuf buffer) {
+            return new ServerCraftResult(buffer.readVarInt(), buffer.readBoolean());
+        }
+
+        static void handle(ServerCraftResult result, Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
+            context.enqueueWork(() -> cn.furina.recipetree.craft.ServerCraftStatus.accept(result.made(), result.done()));
             context.setPacketHandled(true);
         }
     }

@@ -42,6 +42,7 @@ public final class ServerExtraction {
             }
         });
 
+        cn.furina.recipetree.debug.DebugLog.log("take request " + remaining);
         for (Map.Entry<String, Integer> entry : new ArrayList<>(remaining.entrySet())) {
             int need = entry.getValue();
             need -= Platform.get().extractExtra(player, entry.getKey(), need);
@@ -177,5 +178,20 @@ public final class ServerExtraction {
         found.sort(Comparator.comparingDouble(pos -> pos.distSqr(center)));
         CACHE.put(player.getUUID(), new Cache(found, now));
         return found;
+        logResult(requested, remaining);
+    }
+
+    /** Logs what the take pass actually found, only in test mode. */
+    static void logResult(Map<String, Integer> requested, Map<String, Integer> left) {
+        if (!cn.furina.recipetree.debug.DebugLog.enabled()) {
+            return;
+        }
+        StringBuilder sb = new StringBuilder("take result:");
+        for (Map.Entry<String, Integer> entry : requested.entrySet()) {
+            int lack = left.getOrDefault(entry.getKey(), 0);
+            sb.append(' ').append(entry.getKey()).append(' ')
+                    .append(entry.getValue() - lack).append('/').append(entry.getValue());
+        }
+        cn.furina.recipetree.debug.DebugLog.log(sb.toString());
     }
 }

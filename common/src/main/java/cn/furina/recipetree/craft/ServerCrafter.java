@@ -34,6 +34,7 @@ public final class ServerCrafter {
         if (!(value instanceof CraftingRecipe recipe)) {
             return 0;
         }
+        cn.furina.recipetree.debug.DebugLog.log("server craft " + recipeId + " x" + times);
         int done = 0;
         for (int i = 0; i < Math.max(1, times); i++) {
             if (!hasAll(player, recipe)) {
@@ -63,6 +64,7 @@ public final class ServerCrafter {
             }
             done++;
         }
+        cn.furina.recipetree.debug.DebugLog.log("server craft done " + done + "/" + times);
         return done;
     }
 

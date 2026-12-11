@@ -79,5 +79,9 @@
   "recipetree.msg.server_made": "Server crafted %s item(s)",
   "recipetree.tip.server": "Server craft (needs the mod on the server)",
   "recipetree.msg.no_server": "Server does not run this mod; server craft unavailable",
-  "recipetree.msg.server_sent": "Sent %s step(s) to the server"
+  "recipetree.msg.server_sent": "Sent %s step(s) to the server",
+  "recipetree.progress.server": "Server crafting",
+  "recipetree.progress.server_made": "Made: %s",
+  "recipetree.progress.server_done": "Finished",
+  "recipetree.progress.server_running": "Running..."
 }

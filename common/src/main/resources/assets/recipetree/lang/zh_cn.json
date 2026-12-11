@@ -79,5 +79,9 @@
   "recipetree.msg.server_made": "服务端已代做 %s 个",
   "recipetree.tip.server": "服务端代做（需服务端也装本模组）",
   "recipetree.msg.no_server": "服务端没装本模组，无法代做",
-  "recipetree.msg.server_sent": "已把 %s 个步骤交给服务端"
+  "recipetree.msg.server_sent": "已把 %s 个步骤交给服务端",
+  "recipetree.progress.server": "服务端代做",
+  "recipetree.progress.server_made": "已产出：%s",
+  "recipetree.progress.server_done": "已完成",
+  "recipetree.progress.server_running": "进行中…"
 }

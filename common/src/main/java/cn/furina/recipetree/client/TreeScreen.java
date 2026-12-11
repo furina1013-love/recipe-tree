@@ -275,6 +275,7 @@ public final class TreeScreen extends Screen {
         }
         CraftExecutor.clearQueue();
         CraftExecutor.setServerMode(true);
+        cn.furina.recipetree.craft.ServerCraftStatus.sent(ids.size());
         TreeClient.feedback("recipetree.msg.server_sent", ids.size());
     }
 
@@ -305,6 +306,21 @@ public final class TreeScreen extends Screen {
         graphics.fill(x, y, x + w, y + h, 0xE0141820);
         graphics.fill(x, y, x + w, y + 1, 0xFF7FE07F);
         graphics.drawString(font, Component.translatable("recipetree.progress.title"), x + 4, y + 4, 0xFFFFFFFF, false);
+        if (CraftExecutor.serverMode()) {
+            int made = cn.furina.recipetree.craft.ServerCraftStatus.made();
+            boolean done = cn.furina.recipetree.craft.ServerCraftStatus.finished();
+            int line0 = y + 16;
+            graphics.drawString(font, Component.translatable("recipetree.progress.server").getString(),
+                    x + 4, line0, 0xFF80E0FF, false);
+            line0 += 11;
+            graphics.drawString(font, Component.translatable("recipetree.progress.server_made", made).getString(),
+                    x + 4, line0, 0xFFB0FFB0, false);
+            line0 += 11;
+            graphics.drawString(font,
+                    Component.translatable(done ? "recipetree.progress.server_done" : "recipetree.progress.server_running").getString(),
+                    x + 4, line0, done ? 0xFF7FE07F : 0xFFFFE080, false);
+            return;
+        }
         String current = CraftExecutor.currentItem();
         String running = current == null
                 ? Component.translatable("recipetree.progress.idle").getString()
@@ -929,6 +945,7 @@ public final class TreeScreen extends Screen {
 
     private void startBatch() {
         TreeStore store = TreeClient.get().store();
+        cn.furina.recipetree.debug.DebugLog.log("startBatch trees=" + store.trees.size());
         int selected = 0;
         java.util.Map<String, Integer> needed = new java.util.LinkedHashMap<>();
         for (CraftTree candidate : store.trees) {

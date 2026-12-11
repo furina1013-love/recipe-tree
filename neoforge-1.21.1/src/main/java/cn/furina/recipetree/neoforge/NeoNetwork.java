@@ -25,6 +25,7 @@ public final class NeoNetwork {
         registrar.playToServer(TakeItemsPayload.TYPE, TakeItemsPayload.STREAM_CODEC, TakeItemsPayload::handle);
         registrar.playToServer(AvailabilityRequestPayload.TYPE, AvailabilityRequestPayload.STREAM_CODEC, AvailabilityRequestPayload::handle);
         registrar.playToServer(ServerCraftPayload.TYPE, ServerCraftPayload.STREAM_CODEC, ServerCraftPayload::handle);
+        registrar.playToClient(ServerCraftResultPayload.TYPE, ServerCraftResultPayload.STREAM_CODEC, ServerCraftResultPayload::handle);
         registrar.playToClient(AvailabilityResponsePayload.TYPE, AvailabilityResponsePayload.STREAM_CODEC, AvailabilityResponsePayload::handle);
     }
 
@@ -170,11 +171,29 @@ public final class NeoNetwork {
                     int times = payload.times().size() > i ? payload.times().get(i) : 1;
                     made += cn.furina.recipetree.craft.ServerCrafter.craft(player, payload.recipeIds().get(i), times);
                 }
-                if (made > 0) {
-                    player.displayClientMessage(
-                            net.minecraft.network.chat.Component.translatable("recipetree.msg.server_made", made), true);
-                }
+                PacketDistributor.sendToPlayer(player, new ServerCraftResultPayload(made, true));
             });
+        }
+    }
+
+    public record ServerCraftResultPayload(int made, boolean done) implements CustomPacketPayload {
+
+        public static final Type<ServerCraftResultPayload> TYPE =
+                new Type<>(ResourceLocation.fromNamespaceAndPath(RecipeTree.MODID, "server_craft_result"));
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, ServerCraftResultPayload> STREAM_CODEC =
+                StreamCodec.composite(
+                        ByteBufCodecs.VAR_INT, ServerCraftResultPayload::made,
+                        ByteBufCodecs.BOOL, ServerCraftResultPayload::done,
+                        ServerCraftResultPayload::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+
+        static void handle(ServerCraftResultPayload payload, IPayloadContext context) {
+            context.enqueueWork(() -> cn.furina.recipetree.craft.ServerCraftStatus.accept(payload.made(), payload.done()));
         }
     }
 }
