@@ -47,9 +47,9 @@ public final class ServerCrafter {
                     if (sample.isEmpty()) {
                         continue;
                     }
-                    String id = net.minecraft.core.registries.BuiltInRegistries.ITEM
+                    String key = net.minecraft.core.registries.BuiltInRegistries.ITEM
                             .getKey(sample.getItem()).toString();
-                    missing.merge(id, 1, Integer::sum);
+                    missing.merge(key, 1, Integer::sum);
                 }
                 cn.furina.recipetree.platform.Platform.get().serverTake(player, missing);
             }
