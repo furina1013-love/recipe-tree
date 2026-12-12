@@ -105,6 +105,9 @@ public final class TreePlanner {
         if (node.hasRecipe() || node.target == null) {
             return false;
         }
+        if (node.recipeCleared) {
+            return false;
+        }
         if (ctx.blocked() != null && ctx.blocked().contains(node.target.id)) {
             return false;
         }
@@ -192,6 +195,35 @@ public final class TreePlanner {
         return null;
     }
 
+    /**
+     * Picks the highest tier of a tag: an option that is not an ingredient of another option
+     * (AE2 cell components, storage blocks...) instead of always taking the first one.
+     */
+    private static ItemKey highestTier(IngredientSlot slot, Context ctx, String parentId, Set<String> path) {
+        if (slot.options.size() < 2) {
+            return null;
+        }
+        Set<String> lower = new HashSet<>();
+        for (ItemKey option : slot.options) {
+            List<RecipeRef> recipes = ctx.query().recipesFor(option.id);
+            for (RecipeRef ref : recipes) {
+                for (IngredientSlot input : ref.inputs) {
+                    for (ItemKey inner : input.options) {
+                        lower.add(inner.id);
+                    }
+                }
+            }
+        }
+        ItemKey best = null;
+        for (ItemKey option : slot.options) {
+            if (option.id.equals(parentId) || path.contains(option.id) || lower.contains(option.id)) {
+                continue;
+            }
+            best = option;
+        }
+        return best;
+    }
+
     private static ItemKey choose(IngredientSlot slot, Context ctx, Set<String> path, List<TreeNode> previous,
                                   String parentId, int slotIndex) {
         String remembered = ctx.choices() == null ? null : ctx.choices().get(parentId + "#" + slotIndex);
@@ -205,6 +237,7 @@ public final class TreePlanner {
         ItemKey first = null;
         ItemKey craftable = null;
         ItemKey insideTree = null;
+        ItemKey tier = highestTier(slot, ctx, parentId, path);
         for (ItemKey option : slot.options) {
             if (first == null) {
                 first = option;
@@ -226,6 +259,9 @@ public final class TreePlanner {
         }
         if (insideTree != null) {
             return new ItemKey(insideTree.id, slot.count);
+        }
+        if (tier != null) {
+            return new ItemKey(tier.id, slot.count);
         }
         if (craftable != null) {
             return new ItemKey(craftable.id, slot.count);

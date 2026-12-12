@@ -190,8 +190,6 @@ public final class CraftExecutor {
             }
         }
         gridStuck = 0;
-        cn.furina.recipetree.debug.DebugLog.log("transfer " + job.itemId() + " x" + job.count()
-                + " recipe=" + job.ref().recipeId + " menu=" + menu.getClass().getSimpleName());
         java.util.Map<Integer, Integer> before = snapshotCounts(menu, job.itemId());
         int maxTransfers = Math.max(1,
                 (job.count() + Math.max(1, job.ref().outputCount) - 1) / Math.max(1, job.ref().outputCount));
@@ -206,6 +204,8 @@ public final class CraftExecutor {
         }
         if (JeiBridge.get().transfer(job.ref(), menu, true)) {
             jobTransfers++;
+            cn.furina.recipetree.debug.DebugLog.log("transfer OK " + job.itemId() + " x" + job.count()
+                    + " recipe=" + job.ref().recipeId + " menu=" + menu.getClass().getSimpleName());
             pendingJob = job;
             TreeClient.feedback("recipetree.msg.crafting", nameOf(job.itemId()), QUEUE.size());
             snapshot = before;
@@ -214,6 +214,8 @@ public final class CraftExecutor {
             resultWarmup = 6;
             cooldown = 4;
         } else {
+            cn.furina.recipetree.debug.DebugLog.log("transfer FAILED " + job.itemId()
+                    + " recipe=" + job.ref().recipeId);
             int attempt = ATTEMPTS.merge(job.itemId(), 1, Integer::sum);
             if (attempt == 1) {
                 MaterialRequester.requestFor(job.ref());

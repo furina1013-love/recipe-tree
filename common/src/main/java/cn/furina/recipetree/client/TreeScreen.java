@@ -144,7 +144,7 @@ public final class TreeScreen extends Screen {
             graphics.renderTooltip(font, hovered.node.target.stack(1), mouseX, mouseY);
             String[] hints = {"recipetree.hint.left", "recipetree.hint.shift", "recipetree.hint.ctrl",
                     "recipetree.hint.middle", "recipetree.hint.right", "recipetree.hint.shift_right"};
-            int hintY = height - 92;
+            int hintY = TAB_H + 22;
             for (String key : hints) {
                 graphics.drawString(font, Component.translatable(key), 12, hintY, 0xFFA8A8B8, false);
                 hintY += 10;
@@ -865,6 +865,7 @@ public final class TreeScreen extends Screen {
 
     private void applyPicked(TreeNode node, String id) {
         recordChoice(node, id);
+        node.recipeCleared = false;
         if (node.target != null) {
             TreeClient.get().store().unblockRecipe(node.target.id);
         }
@@ -886,6 +887,7 @@ public final class TreeScreen extends Screen {
         node.recipe = null;
         node.children.clear();
         node.expanded = false;
+        node.recipeCleared = true;
         if (node.target != null) {
             TreeClient.get().store().setDefaultRecipe(node.target.id, null);
             TreeClient.get().store().blockRecipe(node.target.id);
@@ -965,7 +967,7 @@ public final class TreeScreen extends Screen {
             }
         }
         if (!missing.isEmpty()) {
-            TreeClient.feedback("recipetree.msg.still_missing", missingText(missing));
+            TreeClient.get().scheduleMissingCheck(missing);
         }
         cn.furina.recipetree.core.TreePlan plan =
                 cn.furina.recipetree.core.TreePlan.of(tree.root, TreeClient.get().probe());

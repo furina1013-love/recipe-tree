@@ -14,6 +14,8 @@ public final class TreeNode {
     public int depth;
     /** Raw amount this slot asks for in ONE craft of the parent (before multiplying). */
     public int slotCount = 1;
+    /** The player removed the recipe of this node on purpose. */
+    public boolean recipeCleared;
     /** All item ids that satisfy this node (a recipe ingredient can accept a whole tag). */
     public List<String> acceptable = new ArrayList<>();
 
