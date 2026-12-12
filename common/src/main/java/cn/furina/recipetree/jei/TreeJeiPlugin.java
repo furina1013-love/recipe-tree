@@ -27,7 +27,6 @@ public final class TreeJeiPlugin implements IModPlugin {
     public void registerAdvanced(IAdvancedRegistration registration) {
         registration.addRecipeButtonFactory(new TreeButtonFactory(registration.getJeiHelpers().getGuiHelper()));
         registration.addRecipeButtonFactory(new TakeButtonFactory(registration.getJeiHelpers().getGuiHelper()));
-        registration.addRecipeButtonFactory(new ConfirmButtonFactory(registration.getJeiHelpers().getGuiHelper()));
     }
 
     @Override
