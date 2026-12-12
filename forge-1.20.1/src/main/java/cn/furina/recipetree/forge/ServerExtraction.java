@@ -51,6 +51,19 @@ public final class ServerExtraction {
             remaining.put(entry.getKey(), Math.max(0, need));
         }
 
+        // ME network first: it is not a block inventory
+        for (Map.Entry<String, Integer> entry : new ArrayList<>(remaining.entrySet())) {
+            int need = entry.getValue();
+            if (need <= 0) {
+                continue;
+            }
+            int got = cn.furina.recipetree.compat.Ae2Compat.take(player, player.level(),
+                    player.blockPosition(), config.extractRange, entry.getKey(), need);
+            if (got > 0) {
+                remaining.put(entry.getKey(), need - got);
+                cn.furina.recipetree.debug.DebugLog.log("ME take " + entry.getKey() + " " + got + "/" + need);
+            }
+        }
         BlockPos center = player.blockPosition();
         long now = player.level().getGameTime();
         Cache cached = CACHE.get(player.getUUID());
@@ -149,6 +162,11 @@ public final class ServerExtraction {
                 }
                 result.merge(key.toString(), stack.getCount(), Integer::sum);
             }
+        }
+        if (result.size() < ids.size()) {
+            java.util.Map<String, Integer> me = cn.furina.recipetree.compat.Ae2Compat.counts(
+                    player.level(), center, range, ids);
+            me.forEach((id, amount) -> result.merge(id, amount, Integer::sum));
         }
         return result;
     }
