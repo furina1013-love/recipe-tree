@@ -12,6 +12,8 @@ public final class TreeNode {
     public boolean expanded;
     public boolean reusable;
     public int depth;
+    /** Raw amount this slot asks for in ONE craft of the parent (before multiplying). */
+    public int slotCount = 1;
     /** All item ids that satisfy this node (a recipe ingredient can accept a whole tag). */
     public List<String> acceptable = new ArrayList<>();
 

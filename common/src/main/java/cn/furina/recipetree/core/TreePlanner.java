@@ -81,6 +81,7 @@ public final class TreePlanner {
             } else {
                 child.target = new ItemKey(chosen.id, amount);
             }
+            child.slotCount = Math.max(1, slot.count);
             child.reusable = slot.reusable;
             child.depth = depth + 1;
             child.acceptable = acceptableFor(slot, chosen, ctx);
@@ -157,6 +158,7 @@ public final class TreePlanner {
                 merged.add(child);
             } else {
                 existing.target.count += child.target.count;
+                existing.slotCount = Math.max(1, existing.slotCount + child.slotCount);
                 for (String id : child.acceptable) {
                     if (!existing.acceptable.contains(id)) {
                         existing.acceptable.add(id);

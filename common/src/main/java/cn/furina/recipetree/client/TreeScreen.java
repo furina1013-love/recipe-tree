@@ -118,12 +118,10 @@ public final class TreeScreen extends Screen {
             }
         }
 
-        int sideY = canvasY;
-        int sideH = canvasH;
-        if (settings().showProgress) {
-            drawProgress(graphics, width - 100, sideY, 88, 58);
-            sideY += 60;
-            sideH -= 60;
+        int sideY = sideTop();
+        int sideH = sideHeight();
+        if (!showBatch && settings().showProgress) {
+            drawProgress(graphics, width - 100, canvasY, 88, 58);
         }
         if (showBatch) {
             drawBatchPanel(graphics, width - 100, sideY, 88, sideH);
@@ -215,6 +213,18 @@ public final class TreeScreen extends Screen {
             }
         }
         return null;
+    }
+
+    /** Top of the right column; the progress panel only takes space when it is visible. */
+    private int sideTop() {
+        int canvasY = TAB_H + 16;
+        return showBatch || !settings().showProgress ? canvasY : canvasY + 60;
+    }
+
+    private int sideHeight() {
+        int canvasY = TAB_H + 16;
+        int canvasH = height - canvasY - 58;
+        return showBatch || !settings().showProgress ? canvasH : canvasH - 60;
     }
 
     private static final int TOP_BTN = 16;
@@ -649,20 +659,20 @@ public final class TreeScreen extends Screen {
             }
         }
 
-        if (showBatch && mouseX >= width - 100 && mouseX < width - 12 && mouseY >= canvasY && mouseY < canvasY + canvasH) {
+        int sideY = sideTop();
+        int sideH = sideHeight();
+        if (showBatch && mouseX >= width - 100 && mouseX < width - 12 && mouseY >= sideY && mouseY < sideY + sideH) {
             int px = width - 100;
-            int line = canvasY + 16;
+            int line = sideY + 16;
             for (CraftTree candidate : store.trees) {
-                if (line + 20 > canvasY + canvasH - 52) {
+                if (line + 20 > sideY + sideH - 52) {
                     break;
                 }
                 if (mouseY >= line && mouseY < line + 20) {
-                    if (mouseX >= px + 60 && mouseX < px + 70) {
-                        store.setBuildCount(candidate.id, store.buildCount(candidate.id) - 1);
-                        TreeClient.get().save();
-                    } else if (mouseX >= px + 76) {
-                        store.setBuildCount(candidate.id, store.buildCount(candidate.id) + 1);
-                        TreeClient.get().save();
+                    if (mouseX >= px + 58 && mouseX < px + 70) {
+                        changeBatchAmount(candidate, -1);
+                    } else if (mouseX >= px + 74) {
+                        changeBatchAmount(candidate, 1);
                     } else {
                         TreeClient.get().toggleBatch(candidate.id);
                     }
@@ -670,7 +680,7 @@ public final class TreeScreen extends Screen {
                 }
                 line += 20;
             }
-            int allY = canvasY + canvasH - 34;
+            int allY = sideY + sideH - 34;
             if (mouseY >= allY && mouseY < allY + 13) {
                 if (mouseX < px + 44) {
                     TreeClient.get().toggleAllBatch();
@@ -680,7 +690,7 @@ public final class TreeScreen extends Screen {
                 }
                 return true;
             }
-            int startY = canvasY + canvasH - 18;
+            int startY = sideY + sideH - 18;
             if (mouseY >= startY && mouseY < startY + 14) {
                 startBatch();
                 return true;
@@ -962,6 +972,21 @@ public final class TreeScreen extends Screen {
         TreeClient.feedback(CraftExecutor.pendingCount() > before ? "recipetree.msg.queued_tree" : "recipetree.msg.nothing",
                 tree.title());
         onClose();
+    }
+
+    /** Batch amount change shared by the buttons and the wheel. */
+    private void changeBatchAmount(CraftTree candidate, int delta) {
+        TreeStore store = TreeClient.get().store();
+        int next = Math.max(1, Math.min(9999, store.buildCount(candidate.id) + delta));
+        store.setBuildCount(candidate.id, next);
+        if (candidate.root != null && candidate.root.target != null) {
+            candidate.root.target.count = next;
+            TreePlanner.expand(candidate.root, TreeClient.context());
+        }
+        if (tree != null && tree.id.equals(candidate.id)) {
+            rebuild();
+        }
+        TreeClient.get().save();
     }
 
     private void startBatch() {

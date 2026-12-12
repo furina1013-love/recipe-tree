@@ -69,7 +69,10 @@ public final class CraftExecutor {
         serverMode = false;
         for (Job job : QUEUE) {
             if (job.itemId().equals(itemId)) {
-                cn.furina.recipetree.debug.DebugLog.log("queue dedupe " + itemId);
+                // same item from another branch: add the amounts, keep one job
+                Job merged = new Job(itemId, job.count() + Math.max(1, count), job.ref(), job.targets());
+                QUEUE.remove(job);
+                QUEUE.addFirst(merged);
                 return;
             }
         }
