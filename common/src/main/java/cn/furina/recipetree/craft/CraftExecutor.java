@@ -153,7 +153,9 @@ public final class CraftExecutor {
         TreeConfig config = Platform.get().config();
         cn.furina.recipetree.compat.SophisticatedCraftingCompat.Grid backpackGrid =
                 cn.furina.recipetree.compat.SophisticatedCraftingCompat.grid(menu);
-        boolean craftingTable = menu instanceof CraftingMenu || backpackGrid != null;
+        cn.furina.recipetree.compat.Ae2TerminalCompat.Grid terminalGrid =
+                cn.furina.recipetree.compat.Ae2TerminalCompat.grid(menu);
+        boolean craftingTable = menu instanceof CraftingMenu || backpackGrid != null || terminalGrid != null;
 
         Job job = null;
         while (!QUEUE.isEmpty()) {
@@ -175,11 +177,14 @@ public final class CraftExecutor {
             return;
         }
         if (craftingTable) {
-            boolean empty = backpackGrid != null ? backpackGrid.empty() : gridEmpty(menu);
+            boolean empty = backpackGrid != null ? backpackGrid.empty()
+                    : (terminalGrid != null ? terminalGrid.empty() : gridEmpty(menu));
             if (!empty) {
                 if (gridStuck++ > 40) {
                     if (backpackGrid != null) {
                         clearSlots(menu, minecraft, backpackGrid.inputs());
+                    } else if (terminalGrid != null) {
+                        clearSlots(menu, minecraft, terminalGrid.inputs());
                     } else {
                         clearGrid(menu);
                     }
@@ -491,6 +496,16 @@ public final class CraftExecutor {
                 cn.furina.recipetree.compat.SophisticatedCraftingCompat.grid(menu);
         if (backpackGrid != null) {
             Slot result = backpackGrid.result();
+            if (result.hasItem() && minecraft.gameMode != null) {
+                minecraft.gameMode.handleInventoryMouseClick(menu.containerId, result.index, 0, ClickType.QUICK_MOVE, minecraft.player);
+                return true;
+            }
+            return false;
+        }
+        cn.furina.recipetree.compat.Ae2TerminalCompat.Grid terminalGrid =
+                cn.furina.recipetree.compat.Ae2TerminalCompat.grid(menu);
+        if (terminalGrid != null) {
+            Slot result = terminalGrid.result();
             if (result.hasItem() && minecraft.gameMode != null) {
                 minecraft.gameMode.handleInventoryMouseClick(menu.containerId, result.index, 0, ClickType.QUICK_MOVE, minecraft.player);
                 return true;
