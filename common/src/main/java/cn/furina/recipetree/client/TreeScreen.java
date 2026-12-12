@@ -234,6 +234,12 @@ public final class TreeScreen extends Screen {
         int bx = width - 12 - TOP_BTN * 2 - 4;
         int by = 6;
         int sx = bx - TOP_BTN - 4;
+        int qx = sx - TOP_BTN - 4;
+        boolean hoverPause = mouseX >= qx && mouseX < qx + TOP_BTN && mouseY >= by && mouseY < by + TOP_BTN;
+        boolean paused = CraftExecutor.paused();
+        graphics.fill(qx, by, qx + TOP_BTN, by + TOP_BTN, hoverPause ? 0xFF3B4A66 : 0xFF1C2130);
+        graphics.fill(qx, by, qx + TOP_BTN, by + 1, paused ? 0xFFFFE080 : 0xFF3A3A4A);
+        graphics.drawString(font, paused ? ">" : "II", qx + 5, by + 4, 0xFFFFFFFF, false);
         boolean hoverServer = mouseX >= sx && mouseX < sx + TOP_BTN && mouseY >= by && mouseY < by + TOP_BTN;
         graphics.fill(sx, by, sx + TOP_BTN, by + TOP_BTN, hoverServer ? 0xFF3B4A66 : 0xFF1C2130);
         graphics.fill(sx, by, sx + TOP_BTN, by + 1, 0xFF80E0FF);
@@ -249,7 +255,9 @@ public final class TreeScreen extends Screen {
         graphics.fill(cx, by, cx + TOP_BTN, by + TOP_BTN, hoverCancel ? 0xFF663030 : 0xFF1C2130);
         graphics.fill(cx, by, cx + TOP_BTN, by + 1, busy ? 0xFFFF8080 : 0xFF3A3A4A);
         graphics.drawString(font, "X", cx + 6, by + 4, busy ? 0xFFFFB0B0 : 0xFF808080, false);
-        if (hoverServer) {
+        if (hoverPause) {
+            graphics.renderTooltip(font, Component.translatable(paused ? "recipetree.tip.resume" : "recipetree.tip.pause"), qx, by + TOP_BTN + 4);
+        } else if (hoverServer) {
             graphics.renderTooltip(font, Component.translatable("recipetree.tip.server"), sx, by + TOP_BTN + 4);
         } else if (hoverProgress) {
             graphics.renderTooltip(font, Component.translatable("recipetree.tip.progress"), bx, by + TOP_BTN + 4);
@@ -293,6 +301,11 @@ public final class TreeScreen extends Screen {
         int bx = width - 12 - TOP_BTN * 2 - 4;
         int by = 6;
         int sx = bx - TOP_BTN - 4;
+        int qx = sx - TOP_BTN - 4;
+        if (mouseX >= qx && mouseX < qx + TOP_BTN && mouseY >= by && mouseY < by + TOP_BTN) {
+            CraftExecutor.setPaused(!CraftExecutor.paused());
+            return true;
+        }
         if (mouseX >= sx && mouseX < sx + TOP_BTN && mouseY >= by && mouseY < by + TOP_BTN) {
             serverCraft();
             return true;
@@ -341,6 +354,12 @@ public final class TreeScreen extends Screen {
         line += 11;
         graphics.drawString(font, Component.translatable("recipetree.progress.pending", CraftExecutor.pendingCount()).getString(),
                 x + 4, line, 0xFFB0D0FF, false);
+        if (!CraftExecutor.manualItems().isEmpty()) {
+            line += 11;
+            graphics.drawString(font,
+                    Component.translatable("recipetree.progress.manual", CraftExecutor.manualItems().size()).getString(),
+                    x + 4, line, 0xFFFFB060, false);
+        }
         line += 11;
         graphics.drawString(font, Component.translatable("recipetree.progress.done", CraftExecutor.completedCount()).getString(),
                 x + 4, line, 0xFFFFE080, false);
@@ -911,6 +930,7 @@ public final class TreeScreen extends Screen {
             return;
         }
         if (button == 1) {
+            TreeClient.get().pushUndo();
             if (Screen.hasShiftDown() && pos.parent != null) {
                 pos.parent.node.children.remove(pos.node);
             } else {
@@ -1156,6 +1176,32 @@ public final class TreeScreen extends Screen {
     }
 
     @Override
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_Z && Screen.hasControlDown()) {
+            if (TreeClient.get().undo()) {
+                rebuild();
+                TreeClient.feedback("recipetree.msg.undone");
+            } else {
+                TreeClient.feedback("recipetree.msg.no_undo");
+            }
+            return true;
+        }
+        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_A && Screen.hasControlDown()) {
+            TreeClient.get().requestAe2(tree);
+            return true;
+        }
+        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_E && Screen.hasControlDown()) {
+            if (tree == null || TreeClient.get().exportTree(tree) == null) {
+                TreeClient.feedback("recipetree.msg.nothing");
+            } else {
+                TreeClient.feedback("recipetree.msg.exported", tree.title());
+            }
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
     public void onClose() {
         TreeClient.get().save();
         super.onClose();

@@ -59,6 +59,9 @@ public interface Platform {
     /** True when using the stack in a crafting recipe leaves a reusable remainder (tools, buckets...). */
     boolean hasCraftingRemainder(net.minecraft.world.item.ItemStack stack);
 
+    /** Item id handed back after using this stack in a craft (empty bucket...), or null. */
+    String craftingRemainderId(net.minecraft.world.item.ItemStack stack);
+
     final class Holder {
         private static Platform instance;
 

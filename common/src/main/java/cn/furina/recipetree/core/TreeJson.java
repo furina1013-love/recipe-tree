@@ -32,6 +32,23 @@ public final class TreeJson {
         }
     }
 
+    /** Serialises any store object (used by the undo stack). */
+    public static String toJson(Object value) {
+        try {
+            return GSON.toJson(value);
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    public static <T> T fromJson(String json, Class<T> type) {
+        try {
+            return GSON.fromJson(json, type);
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
     public static TreeStore load(Path file) {
         if (!Files.isRegularFile(file)) {
             return new TreeStore();
@@ -43,6 +60,15 @@ public final class TreeJson {
             }
             if (payload.store.trees == null) {
                 payload.store.trees = new java.util.ArrayList<>();
+            }
+            if (payload.store.catalysts == null) {
+                payload.store.catalysts = new java.util.HashSet<>();
+            }
+            if (payload.store.noRecipe == null) {
+                payload.store.noRecipe = new java.util.HashSet<>();
+            }
+            if (payload.store.yields == null) {
+                payload.store.yields = new java.util.HashMap<>();
             }
             return payload.store;
         } catch (IOException | JsonSyntaxException e) {

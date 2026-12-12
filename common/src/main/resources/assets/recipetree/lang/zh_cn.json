@@ -84,5 +84,16 @@
   "recipetree.progress.server_made": "已产出：%s",
   "recipetree.progress.server_done": "已完成",
   "recipetree.progress.server_running": "进行中…",
-  "recipetree.msg.recipe_cleared": "已取消 %s 的配方"
+  "recipetree.msg.recipe_cleared": "已取消 %s 的配方",
+  "recipetree.tip.pause": "暂停队列（当前合成做完后停）",
+  "recipetree.tip.resume": "继续队列",
+  "recipetree.progress.manual": "需手动：%s 项",
+  "recipetree.msg.manual": "%s 没法自动放料，需手动做",
+  "recipetree.msg.partial": "材料只够做 %s/%s",
+  "recipetree.msg.undone": "已撤销",
+  "recipetree.msg.no_undo": "没有可撤销的操作",
+  "recipetree.msg.exported": "清单已导出到 config/recipetree/exports（已复制到剪贴板）",
+  "recipetree.msg.no_ae2": "没装 AE2，无法让网络下单",
+  "recipetree.msg.ae2_none": "没有向 AE2 下任何订单（缺料不可合成或周围无网络）",
+  "recipetree.msg.ae2_sent": "已向 AE2 提交 %s 个合成订单"
 }

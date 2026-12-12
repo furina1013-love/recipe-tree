@@ -12,8 +12,8 @@ import java.util.Map;
  * <p>Walks the tree top-down with a running pool of what the player already owns:
  * inventory first, then leftovers produced by sibling branches (surplus of an intermediate
  * craft is fed back so it is never counted twice). Only what is still uncovered becomes
- * "missing". Craft counts use {@code ceil(remaining / output)}, which is what keeps the
- * last craft from being dropped.
+ * "missing". Craft counts use {@code ceil(remaining / expected output)}, which is what keeps the
+ * last craft from being dropped and handles chance outputs.
  */
 public final class TreePlan {
 
@@ -27,6 +27,8 @@ public final class TreePlan {
     public final Map<TreeNode, Integer> remaining = new IdentityHashMap<>();
     /** Item id -> reason key when a branch cannot be crafted automatically. */
     public final Map<String, String> blockers = new LinkedHashMap<>();
+    /** Items given back by the crafts (empty buckets, glass bottles...). */
+    public final Map<String, Integer> returns = new LinkedHashMap<>();
     /** Children before parents, so intermediate products are crafted first. */
     public final List<TreeNode> order = new ArrayList<>();
 
@@ -49,6 +51,12 @@ public final class TreePlan {
         if (node == null || node.target == null) {
             return;
         }
+        if (node.catalyst) {
+            // sits in the recipe but is never consumed: not a material, not a missing item
+            crafts.put(node, 0);
+            remaining.put(node, 0);
+            return;
+        }
         int left = take(node.targets(), Math.max(1, desired));
         remaining.put(node, left);
         if (!node.hasRecipe() || node.children.isEmpty()) {
@@ -56,7 +64,9 @@ public final class TreePlan {
             // total is the gross requirement, missing is only the uncovered part
             add(total, node.target.id, Math.max(1, desired));
             add(missing, node.target.id, left);
-            if (node.hasRecipe()) {
+            if (node.cycle) {
+                blockers.put(node.target.id, "cycle");
+            } else if (node.hasRecipe()) {
                 // the planner could not expand it: smelting / machine / unsupported layout
                 blockers.put(node.target.id, "machine");
             }
@@ -66,17 +76,23 @@ public final class TreePlan {
             crafts.put(node, 0);
             return;
         }
-        int output = Math.max(1, node.recipe.outputCount);
-        int count = (left + output - 1) / output;
+        double output = Math.max(1.0, node.recipe.effectiveOutput());
+        int count = Math.max(1, (int) Math.ceil(left / output));
         crafts.put(node, count);
         for (TreeNode child : node.children) {
             // the slot amount is the raw per-craft cost; the craft count is applied here only
             int perCraft = Math.max(1, child.slotCount);
-            int wanted = child.reusable ? perCraft : perCraft * count;
+            int wanted = (child.reusable || child.catalyst) ? perCraft : perCraft * count;
             walk(child, wanted);
+            if (child.containerId != null && !child.containerId.isEmpty() && !child.catalyst) {
+                // the container comes back on every craft, so later branches can reuse it
+                int given = perCraft * count;
+                add(pool, child.containerId, given);
+                add(returns, child.containerId, given);
+            }
         }
         order.add(node);
-        int surplus = count * output - left;
+        int surplus = (int) Math.round(count * output) - left;
         if (surplus > 0) {
             add(pool, node.target.id, surplus);
         }
@@ -118,9 +134,14 @@ public final class TreePlan {
                     .append(" want=").append(node.target == null ? 0 : node.target.count)
                     .append(" crafts=").append(crafts.getOrDefault(node, 0))
                     .append(" left=").append(entry.getValue())
+                    .append(node.catalyst ? " catalyst" : "")
+                    .append(node.cycle ? " cycle" : "")
                     .append(node.hasRecipe() ? " out=" + Math.max(1, node.recipe.outputCount) : " leaf");
         }
         sb.append("\n  total=").append(total).append(" missing=").append(missing);
+        if (!returns.isEmpty()) {
+            sb.append(" returns=").append(returns);
+        }
         cn.furina.recipetree.debug.DebugLog.log(sb.toString());
     }
 

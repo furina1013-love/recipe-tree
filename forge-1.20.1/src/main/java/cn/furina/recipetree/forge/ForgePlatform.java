@@ -91,4 +91,13 @@ public final class ForgePlatform implements Platform {
     public boolean hasCraftingRemainder(ItemStack stack) {
         return stack != null && !stack.isEmpty() && !stack.getCraftingRemainingItem().isEmpty();
     }
+
+    @Override
+    public String craftingRemainderId(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) {
+            return null;
+        }
+        ItemStack remainder = stack.getCraftingRemainingItem();
+        return remainder.isEmpty() ? null : itemId(remainder.getItem());
+    }
 }

@@ -16,6 +16,16 @@ public final class TreeStore {
     public java.util.Map<String, String> ingredientChoices = new java.util.HashMap<>();
     /** Items the player explicitly turned back into plain materials. */
     public java.util.Set<String> noRecipe = new java.util.HashSet<>();
+    /** Items learned to sit in a recipe without being consumed (templates, molds). */
+    public java.util.Set<String> catalysts = new java.util.HashSet<>();
+    /** recipeId -> how many items one craft really gave (chance outputs, wrong JEI counts). */
+    public java.util.Map<String, Yield> yields = new java.util.HashMap<>();
+
+    /** Running average of the real output of a recipe. */
+    public static final class Yield {
+        public double sum;
+        public int samples;
+    }
 
     public CraftTree active() {
         if (trees.isEmpty()) {
@@ -105,6 +115,37 @@ public final class TreeStore {
     public void unblockRecipe(String itemId) {
         if (itemId != null) {
             noRecipe.remove(itemId);
+        }
+    }
+
+    public void recordYield(String recipeId, double items) {
+        if (recipeId == null || recipeId.isEmpty() || items <= 0) {
+            return;
+        }
+        Yield yield = yields.computeIfAbsent(recipeId, key -> new Yield());
+        yield.sum += items;
+        yield.samples++;
+    }
+
+    /** Learned items per craft per recipe id; empty until enough crafts were observed. */
+    public java.util.Map<String, Double> yieldRatios() {
+        java.util.Map<String, Double> out = new java.util.HashMap<>();
+        for (java.util.Map.Entry<String, Yield> entry : yields.entrySet()) {
+            Yield yield = entry.getValue();
+            if (yield != null && yield.samples >= 3) {
+                out.put(entry.getKey(), yield.sum / yield.samples);
+            }
+        }
+        return out;
+    }
+
+    public boolean isCatalyst(String itemId) {
+        return itemId != null && catalysts.contains(itemId);
+    }
+
+    public void markCatalyst(String itemId) {
+        if (itemId != null && !itemId.isEmpty()) {
+            catalysts.add(itemId);
         }
     }
 

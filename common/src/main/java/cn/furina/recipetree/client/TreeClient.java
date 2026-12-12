@@ -28,6 +28,8 @@ public final class TreeClient {
     private java.util.Map<String, Integer> checkItems;
     private int checkTicks;
     private final java.util.Set<String> batchExcluded = new java.util.HashSet<>();
+    /** Snapshots of the active tree, newest first (Ctrl+Z). */
+    private final java.util.Deque<String> undoStack = new java.util.ArrayDeque<>();
 
     private TreeClient() {
     }
@@ -42,6 +44,15 @@ public final class TreeClient {
         store.trees.clear();
         store.trees.addAll(loaded.trees);
         store.activeId = loaded.activeId;
+        // everything else has to come back too, otherwise remembered recipes and the
+        // 'turned back into material' marks are lost on every restart
+        store.settings = loaded.settings == null ? new cn.furina.recipetree.core.TreeSettings() : loaded.settings;
+        store.defaultRecipes = loaded.defaultRecipes == null ? new java.util.HashMap<>() : loaded.defaultRecipes;
+        store.ingredientChoices = loaded.ingredientChoices == null ? new java.util.HashMap<>() : loaded.ingredientChoices;
+        store.noRecipe = loaded.noRecipe == null ? new java.util.HashSet<>() : loaded.noRecipe;
+        store.catalysts = loaded.catalysts == null ? new java.util.HashSet<>() : loaded.catalysts;
+        store.buildCounts = loaded.buildCounts == null ? new java.util.HashMap<>() : loaded.buildCounts;
+        store.yields = loaded.yields == null ? new java.util.HashMap<>() : loaded.yields;
         TreeSelection.clear();
         if (JeiBridge.available()) {
             JeiBridge.get().restoreBookmarks(store.trees);
@@ -85,7 +96,7 @@ public final class TreeClient {
     public static TreePlanner.Context context() {
         return new TreePlanner.Context(JeiBridge.get(), get().probe(), Platform.get().config(),
                 get().store.settings(), get().store.defaultRecipes, get().store.ingredientChoices,
-                get().store.noRecipe);
+                get().store.noRecipe, get().store.catalysts, get().store.yieldRatios());
     }
 
     @Nullable
@@ -179,6 +190,7 @@ public final class TreeClient {
             }
             return;
         }
+        pushUndo();
         target.recipe = recipe;
         target.children.clear();
         target.expanded = false;
@@ -264,16 +276,173 @@ public final class TreeClient {
         feedback(missingTypes > 0 ? "recipetree.msg.take_tree" : "recipetree.msg.all_owned", tree.title());
     }
 
+    /** Remembers the tree as it is right now, before a structural change. */
+    public void pushUndo() {
+        CraftTree tree = activeTree();
+        if (tree == null) {
+            return;
+        }
+        String json = TreeJson.toJson(tree);
+        if (json == null || json.equals(undoStack.peek())) {
+            return;
+        }
+        undoStack.push(json);
+        while (undoStack.size() > 24) {
+            undoStack.removeLast();
+        }
+    }
+
+    public boolean canUndo() {
+        return !undoStack.isEmpty();
+    }
+
+    /** Puts the previous version of the active tree back. */
+    public boolean undo() {
+        CraftTree current = activeTree();
+        if (current == null || undoStack.isEmpty()) {
+            return false;
+        }
+        CraftTree restored = TreeJson.fromJson(undoStack.pop(), CraftTree.class);
+        if (restored == null || restored.root == null) {
+            return false;
+        }
+        restored.id = current.id;
+        int index = store.trees.indexOf(current);
+        if (index < 0) {
+            return false;
+        }
+        store.trees.set(index, restored);
+        store.activeId = restored.id;
+        TreeSelection.clear();
+        save();
+        return true;
+    }
+
+    /**
+     * Asks the ME network around the player to craft the materials this tree is still missing.
+     * Returns how many items were requested.
+     */
+    public int requestAe2(CraftTree tree) {
+        if (tree == null || tree.root == null) {
+            return 0;
+        }
+        var minecraft = Minecraft.getInstance();
+        if (minecraft.player == null || minecraft.level == null) {
+            return 0;
+        }
+        if (!cn.furina.recipetree.compat.Ae2CraftingCompat.available()) {
+            feedback("recipetree.msg.no_ae2");
+            return 0;
+        }
+        cn.furina.recipetree.core.TreePlan plan = cn.furina.recipetree.core.TreePlan.of(tree.root, probe());
+        int requested = 0;
+        for (java.util.Map.Entry<String, Integer> entry : plan.missing.entrySet()) {
+            if (requested >= 8) {
+                break;
+            }
+            ItemStack stack = Platform.get().stack(entry.getKey(), 1);
+            if (stack.isEmpty()) {
+                continue;
+            }
+            int amount = Math.max(1, entry.getValue());
+            if (cn.furina.recipetree.compat.Ae2CraftingCompat.request(minecraft.player, minecraft.level,
+                    minecraft.player.blockPosition(), Platform.get().config().extractRange, stack, amount)) {
+                requested++;
+            }
+        }
+        if (requested == 0) {
+            feedback("recipetree.msg.ae2_none");
+        } else {
+            feedback("recipetree.msg.ae2_sent", requested);
+        }
+        return requested;
+    }
+
+    /** Writes a plain-text shopping list next to the tree file and copies it to the clipboard. */
+    public String exportTree(CraftTree tree) {
+        if (tree == null || tree.root == null) {
+            return null;
+        }
+        cn.furina.recipetree.core.TreePlan plan = cn.furina.recipetree.core.TreePlan.of(tree.root, probe());
+        StringBuilder text = new StringBuilder();
+        text.append(tree.title()).append(" x").append(Math.max(1, tree.root.target == null ? 1 : tree.root.target.count)).append('\n');
+        text.append("--- materials ---\n");
+        for (java.util.Map.Entry<String, Integer> entry : plan.total.entrySet()) {
+            int have = Math.max(0, entry.getValue() - plan.missing.getOrDefault(entry.getKey(), 0));
+            text.append(new cn.furina.recipetree.core.ItemKey(entry.getKey(), 1).displayName())
+                    .append(" x").append(entry.getValue())
+                    .append("  have ").append(have)
+                    .append("  missing ").append(plan.missing.getOrDefault(entry.getKey(), 0)).append('\n');
+        }
+        if (!plan.returns.isEmpty()) {
+            text.append("--- returned ---\n");
+            for (java.util.Map.Entry<String, Integer> entry : plan.returns.entrySet()) {
+                text.append(new cn.furina.recipetree.core.ItemKey(entry.getKey(), 1).displayName())
+                        .append(" x").append(entry.getValue()).append('\n');
+            }
+        }
+        text.append("--- steps ---\n");
+        int step = 1;
+        for (TreeNode node : plan.order) {
+            int crafts = plan.crafts.getOrDefault(node, 0);
+            if (crafts <= 0 || node.target == null) {
+                continue;
+            }
+            text.append(step++).append(". ").append(node.target.displayName())
+                    .append(" x").append(crafts * Math.max(1, node.recipe == null ? 1 : node.recipe.outputCount))
+                    .append(" (").append(crafts).append(" crafts)\n");
+        }
+        String body = text.toString();
+        try {
+            java.nio.file.Path dir = storageFile == null ? null : storageFile.getParent();
+            if (dir != null) {
+                dir = dir.resolve("exports");
+                java.nio.file.Files.createDirectories(dir);
+                String safe = tree.title().replaceAll("[^\\p{L}\\p{N}_-]", "_");
+                java.nio.file.Files.writeString(dir.resolve(safe + ".txt"), body);
+            }
+        } catch (java.io.IOException ignored) {
+        }
+        Minecraft.getInstance().keyboardHandler.setClipboard(body);
+        return body;
+    }
+
     /** Queues one whole tree at its configured amount (bookmark Ctrl+click). */
     public void craftTree(CraftTree tree) {
         if (tree == null || tree.root == null) {
             return;
         }
-        tree.root.target.count = Math.max(1, store.buildCount(tree.id));
+        int wanted = Math.max(1, store.buildCount(tree.id));
+        tree.root.target.count = wanted;
         cn.furina.recipetree.core.TreePlanner.expand(tree.root, context());
+        int allowed = fitBatches(tree.root, wanted);
+        if (allowed < wanted) {
+            tree.root.target.count = Math.max(1, allowed);
+            cn.furina.recipetree.core.TreePlanner.expand(tree.root, context());
+            feedback("recipetree.msg.partial", allowed, wanted);
+        }
         queueMissing(tree.root, new java.util.HashSet<>());
         save();
         feedback("recipetree.msg.queued_tree", tree.title());
+    }
+
+    /** Largest batch count the current inventory can actually cover (0 = nothing). */
+    public int fitBatches(TreeNode root, int wanted) {
+        cn.furina.recipetree.core.TreePlan plan = cn.furina.recipetree.core.TreePlan.of(root, probe());
+        if (plan.missing.isEmpty()) {
+            return wanted;
+        }
+        int best = wanted;
+        for (java.util.Map.Entry<String, Integer> entry : plan.missing.entrySet()) {
+            int total = plan.total.getOrDefault(entry.getKey(), 0);
+            if (total <= 0) {
+                continue;
+            }
+            int owned = Math.max(0, total - entry.getValue());
+            int fit = (int) Math.floor(owned * (double) wanted / total);
+            best = Math.min(best, fit);
+        }
+        return Math.max(0, best);
     }
 
     private void collectNeeds(cn.furina.recipetree.core.TreeNode node, java.util.Map<String, Integer> needs, java.util.Set<cn.furina.recipetree.core.TreeNode> seen) {

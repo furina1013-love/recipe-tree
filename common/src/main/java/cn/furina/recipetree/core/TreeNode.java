@@ -18,6 +18,12 @@ public final class TreeNode {
     public boolean recipeCleared;
     /** All item ids that satisfy this node (a recipe ingredient can accept a whole tag). */
     public List<String> acceptable = new ArrayList<>();
+    /** The planner closed a cycle: this item needs itself through its ancestors. */
+    public boolean cycle;
+    /** Placed in the recipe but never consumed (template / mold), so it is not a material. */
+    public boolean catalyst;
+    /** Item handed back by every craft that uses this node (empty bucket, glass bottle...). */
+    public String containerId;
 
     public TreeNode() {
     }

@@ -19,10 +19,19 @@ public final class TreePlanner {
 
     public record Context(RecipeQuery query, InventoryProbe inventory, TreeConfig config, TreeSettings settings,
                           java.util.Map<String, String> defaults, java.util.Map<String, String> choices,
-                          java.util.Set<String> blocked) {
+                          java.util.Set<String> blocked, java.util.Set<String> catalysts,
+                          java.util.Map<String, Double> yields) {
 
         public Context(RecipeQuery query, InventoryProbe inventory, TreeConfig config, TreeSettings settings) {
-            this(query, inventory, config, settings, java.util.Map.of(), java.util.Map.of(), java.util.Set.of());
+            this(query, inventory, config, settings, java.util.Map.of(), java.util.Map.of(), java.util.Set.of(),
+                    java.util.Set.of(), java.util.Map.of());
+        }
+
+        public Context(RecipeQuery query, InventoryProbe inventory, TreeConfig config, TreeSettings settings,
+                       java.util.Map<String, String> defaults, java.util.Map<String, String> choices,
+                       java.util.Set<String> blocked) {
+            this(query, inventory, config, settings, defaults, choices, blocked, java.util.Set.of(),
+                    java.util.Map.of());
         }
     }
 
@@ -49,10 +58,11 @@ public final class TreePlanner {
             node.expanded = false;
             return;
         }
+        applyLearnedYield(node, ctx);
 
         node.expanded = true;
         int crafts = Math.max(1, (int) Math.ceil(Math.max(1, node.target.count)
-                / (double) Math.max(1, node.recipe.outputCount)));
+                / Math.max(1.0, node.recipe.effectiveOutput())));
         path.add(node.target.id);
         List<TreeNode> previous = new ArrayList<>(node.children);
         List<TreeNode> next = new ArrayList<>();
@@ -87,9 +97,17 @@ public final class TreePlanner {
             child.reusable = slot.reusable;
             child.depth = depth + 1;
             child.acceptable = acceptableFor(slot, chosen, ctx);
+            child.catalyst = ctx.catalysts() != null && ctx.catalysts().contains(child.target.id);
+            child.containerId = slot.containerId;
             next.add(child);
 
-            if (child.reusable || path.contains(child.target.id)) {
+            if (path.contains(child.target.id)) {
+                // A needs B, B needs A: stop here and let the plan report it instead of
+                // blowing the requirement up until maxTreeDepth
+                child.cycle = true;
+                continue;
+            }
+            if (child.reusable || child.catalyst) {
                 continue;
             }
             resolveSingle(child, ctx);
@@ -99,6 +117,22 @@ public final class TreePlanner {
         }
         node.children = mergeDuplicates(next);
         path.remove(node.target.id);
+    }
+
+    /**
+     * Recipes whose real output is lower than JEI says (chance outputs, mods that lie about the
+     * count) are planned by what the player actually got, not by the declared count.
+     */
+    private static void applyLearnedYield(TreeNode node, Context ctx) {
+        if (node.recipe == null || ctx.yields() == null || node.recipe.recipeId == null) {
+            return;
+        }
+        Double ratio = ctx.yields().get(node.recipe.recipeId);
+        if (ratio == null || ratio <= 0) {
+            return;
+        }
+        int out = Math.max(1, node.recipe.outputCount);
+        node.recipe.outputChance = (float) Math.min(1.0, ratio / out);
     }
 
     /** Applies the "only one recipe -> pick it automatically" rule. */
@@ -238,7 +272,8 @@ public final class TreePlanner {
         ItemKey first = null;
         ItemKey craftable = null;
         ItemKey insideTree = null;
-        ItemKey tier = highestTier(slot, ctx, parentId, path);
+        ItemKey mostOwned = null;
+        int ownedCount = 0;
         for (ItemKey option : slot.options) {
             if (first == null) {
                 first = option;
@@ -246,21 +281,27 @@ public final class TreePlanner {
             if (insideTree == null && findChild(previous, option.id) != null) {
                 insideTree = option;
             }
-            if (insideTree != null && ctx.settings().matchEquivalentIngredients) {
-                // the material the player already picked for this slot wins over auto-picking
-                return new ItemKey(insideTree.id, slot.count);
-            }
-            int owned = ctx.inventory() == null ? 0 : ctx.inventory().count(option.id);
-            if (owned > 0 && ctx.config().preferOwnedIngredients) {
-                return new ItemKey(option.id, slot.count);
+            int have = ctx.inventory() == null ? 0 : ctx.inventory().count(option.id);
+            if (have > ownedCount) {
+                ownedCount = have;
+                mostOwned = option;
             }
             if (craftable == null && !path.contains(option.id) && ctx.query().hasRecipe(option.id)) {
                 craftable = option;
             }
         }
+        if (insideTree != null && ctx.settings().matchEquivalentIngredients) {
+            // the material the player already picked for this slot wins over auto-picking
+            return new ItemKey(insideTree.id, slot.count);
+        }
+        if (mostOwned != null && ctx.config().preferOwnedIngredients) {
+            // the alternative the player has the most of: mixing materials then actually helps
+            return new ItemKey(mostOwned.id, slot.count);
+        }
         if (insideTree != null) {
             return new ItemKey(insideTree.id, slot.count);
         }
+        ItemKey tier = highestTier(slot, ctx, parentId, path);
         if (tier != null) {
             return new ItemKey(tier.id, slot.count);
         }

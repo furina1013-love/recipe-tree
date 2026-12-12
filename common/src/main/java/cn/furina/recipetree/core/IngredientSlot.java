@@ -9,6 +9,8 @@ public final class IngredientSlot {
     public final List<ItemKey> options = new ArrayList<>();
     public int count = 1;
     public boolean reusable;
+    /** Item the craft gives back after consuming this ingredient (empty bucket / bottle). */
+    public String containerId;
 
     public IngredientSlot() {
     }

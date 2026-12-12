@@ -84,5 +84,16 @@
   "recipetree.progress.server_made": "Made: %s",
   "recipetree.progress.server_done": "Finished",
   "recipetree.progress.server_running": "Running...",
-  "recipetree.msg.recipe_cleared": "Removed recipe of %s"
+  "recipetree.msg.recipe_cleared": "Removed recipe of %s",
+  "recipetree.tip.pause": "Pause the queue after the running craft",
+  "recipetree.tip.resume": "Resume the queue",
+  "recipetree.progress.manual": "Manual: %s",
+  "recipetree.msg.manual": "%s cannot be placed automatically, craft it by hand",
+  "recipetree.msg.partial": "Materials only cover %s/%s",
+  "recipetree.msg.undone": "Undone",
+  "recipetree.msg.no_undo": "Nothing to undo",
+  "recipetree.msg.exported": "List exported to config/recipetree/exports (copied to clipboard)",
+  "recipetree.msg.no_ae2": "AE2 is not installed",
+  "recipetree.msg.ae2_none": "Nothing was requested from AE2 (not craftable, or no network in range)",
+  "recipetree.msg.ae2_sent": "Sent %s crafting jobs to AE2"
 }

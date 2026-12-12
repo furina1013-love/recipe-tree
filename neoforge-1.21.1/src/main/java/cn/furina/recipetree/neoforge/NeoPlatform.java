@@ -87,4 +87,13 @@ public final class NeoPlatform implements Platform {
     public boolean hasCraftingRemainder(ItemStack stack) {
         return stack != null && !stack.isEmpty() && stack.getItem().getCraftingRemainingItem() != null;
     }
+
+    @Override
+    public String craftingRemainderId(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) {
+            return null;
+        }
+        net.minecraft.world.item.Item remainder = stack.getItem().getCraftingRemainingItem();
+        return remainder == null ? null : itemId(remainder);
+    }
 }
