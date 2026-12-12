@@ -95,6 +95,20 @@ public final class TreeClient {
 
     /** Creates a new tree whose root is {@code target}; optionally applies the recipe shown in JEI. */
     public CraftTree createTree(ItemKey target, @Nullable RecipeRef recipe) {
+        for (CraftTree existing : store.trees) {
+            if (existing.root != null && existing.root.target != null
+                    && existing.root.target.id.equals(target.id)) {
+                // the same tree is already open: reuse it instead of duplicating
+                store.setActive(existing.id);
+                if (recipe != null) {
+                    existing.root.recipe = recipe;
+                    existing.root.children.clear();
+                    TreePlanner.expand(existing.root, context());
+                }
+                save();
+                return existing;
+            }
+        }
         TreeNode root = new TreeNode(new ItemKey(target.id, target.count));
         if (recipe != null) {
             root.recipe = recipe;

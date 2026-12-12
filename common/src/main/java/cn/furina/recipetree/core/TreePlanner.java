@@ -73,6 +73,7 @@ public final class TreePlanner {
             } else if (next.contains(child)) {
                 // same ingredient in a second slot: add its share, never merge the node with itself
                 child.target.count += amount;
+                child.slotCount += Math.max(1, slot.count);
                 for (String id : acceptableFor(slot, chosen, ctx)) {
                     if (!child.acceptable.contains(id)) {
                         child.acceptable.add(id);
