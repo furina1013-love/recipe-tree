@@ -538,4 +538,58 @@ public final class CraftExecutor {
     private static String nameOf(String itemId) {
         return new cn.furina.recipetree.core.ItemKey(itemId, 1).displayName();
     }
+
+    private static Map<Integer, Integer> snapshotCounts(AbstractContainerMenu menu, String itemId) {
+        Map<Integer, Integer> counts = new HashMap<>();
+        Minecraft minecraft = Minecraft.getInstance();
+        for (Slot slot : menu.slots) {
+            if (minecraft.player != null && slot.container == minecraft.player.getInventory()) {
+                continue;
+            }
+            ItemStack stack = slot.getItem();
+            if (!stack.isEmpty() && Platform.get().itemId(stack.getItem()).equals(itemId)) {
+                counts.put(slot.index, stack.getCount());
+            }
+        }
+        return counts;
+    }
+
+    /**
+     * Takes a result that appeared after our transfer. A known station hands over the exact result
+     * slot; an unknown one falls back to "slot that got more of the item", and then only when the
+     * slot was empty before the transfer.
+     */
+    private static boolean takeOutput(Minecraft minecraft, AbstractContainerMenu menu, String itemId) {
+        if (minecraft.player == null || minecraft.gameMode == null) {
+            return false;
+        }
+        Station station = Station.of(menu);
+        if (station != null && !strictResult) {
+            Slot result = station.result;
+            if (result.hasItem()) {
+                minecraft.gameMode.handleInventoryMouseClick(menu.containerId, result.index, 0, ClickType.QUICK_MOVE, minecraft.player);
+                return true;
+            }
+            return false;
+        }
+        for (Slot slot : menu.slots) {
+            ItemStack stack = slot.getItem();
+            if (stack.isEmpty() || !Platform.get().itemId(stack.getItem()).equals(itemId)) {
+                continue;
+            }
+            if (slot.container == minecraft.player.getInventory()) {
+                continue;
+            }
+            if (station != null && strictResult && slot != station.result) {
+                continue;
+            }
+            int before = snapshot.getOrDefault(slot.index, 0);
+            if (stack.getCount() <= before) {
+                continue;
+            }
+            minecraft.gameMode.handleInventoryMouseClick(menu.containerId, slot.index, 0, ClickType.QUICK_MOVE, minecraft.player);
+            return true;
+        }
+        return false;
+    }
 }

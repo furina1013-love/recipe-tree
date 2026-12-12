@@ -1176,7 +1176,6 @@ public final class TreeScreen extends Screen {
     }
 
     @Override
-    @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_Z && Screen.hasControlDown()) {
             if (TreeClient.get().undo()) {
