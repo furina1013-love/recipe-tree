@@ -104,6 +104,26 @@ public final class TreePlan {
         return left;
     }
 
+    /** One line per node: item, per-craft slot amount, crafts, still needed. */
+    public void dump(String title) {
+        if (!cn.furina.recipetree.debug.DebugLog.enabled()) {
+            return;
+        }
+        StringBuilder sb = new StringBuilder("plan " + title);
+        for (Map.Entry<TreeNode, Integer> entry : remaining.entrySet()) {
+            TreeNode node = entry.getKey();
+            sb.append("\n  ").append(node.depth).append(' ')
+                    .append(node.target == null ? "?" : node.target.id)
+                    .append(" slot=").append(node.slotCount)
+                    .append(" want=").append(node.target == null ? 0 : node.target.count)
+                    .append(" crafts=").append(crafts.getOrDefault(node, 0))
+                    .append(" left=").append(entry.getValue())
+                    .append(node.hasRecipe() ? " out=" + Math.max(1, node.recipe.outputCount) : " leaf");
+        }
+        sb.append("\n  total=").append(total).append(" missing=").append(missing);
+        cn.furina.recipetree.debug.DebugLog.log(sb.toString());
+    }
+
     private static void add(Map<String, Integer> map, String id, int amount) {
         if (id != null && amount > 0) {
             map.merge(id, amount, Integer::sum);

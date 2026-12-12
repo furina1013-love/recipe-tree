@@ -971,6 +971,7 @@ public final class TreeScreen extends Screen {
         }
         cn.furina.recipetree.core.TreePlan plan =
                 cn.furina.recipetree.core.TreePlan.of(tree.root, TreeClient.get().probe());
+        plan.dump(tree.title());
         if (!plan.blockers.isEmpty()) {
             TreeClient.feedback("recipetree.msg.machine_needed", plan.blockers.size());
         }
