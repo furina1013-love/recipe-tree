@@ -218,14 +218,16 @@ public final class CraftExecutor {
                     + " recipe=" + job.ref().recipeId);
             int attempt = ATTEMPTS.merge(job.itemId(), 1, Integer::sum);
             if (attempt == 1) {
-                MaterialRequester.requestFor(job.ref());
-                TreeClient.feedback("recipetree.msg.missing", nameOf(job.itemId()));
-            } else if (attempt > 4) {
+                int batches = (job.count() + Math.max(1, job.ref().outputCount) - 1)
+                        / Math.max(1, job.ref().outputCount);
+                MaterialRequester.requestFor(job.ref(), batches);
+            } else if (attempt >= 3) {
                 QUEUE.pollFirst();
                 ATTEMPTS.remove(job.itemId());
                 TreeClient.feedback("recipetree.msg.skipped", nameOf(job.itemId()));
+                jobTransfers = 0;
             }
-            cooldown = attempt > 4 ? 10 : 6;
+            cooldown = attempt >= 3 ? 10 : 20;
         }
     }
 

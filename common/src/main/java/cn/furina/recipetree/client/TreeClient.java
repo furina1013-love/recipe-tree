@@ -182,7 +182,7 @@ public final class TreeClient {
             return;
         }
         checkItems = new java.util.LinkedHashMap<>(items);
-        checkTicks = 40;
+        checkTicks = 60;
     }
 
     public void tick() {

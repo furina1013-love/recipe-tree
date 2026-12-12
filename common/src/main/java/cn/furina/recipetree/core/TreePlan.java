@@ -51,18 +51,19 @@ public final class TreePlan {
         }
         int left = take(node.targets(), Math.max(1, desired));
         remaining.put(node, left);
-        if (left <= 0) {
-            crafts.put(node, 0);
-            return;
-        }
         if (!node.hasRecipe() || node.children.isEmpty()) {
             crafts.put(node, 0);
-            add(total, node.target.id, left);
+            // total is the gross requirement, missing is only the uncovered part
+            add(total, node.target.id, Math.max(1, desired));
             add(missing, node.target.id, left);
             if (node.hasRecipe()) {
                 // the planner could not expand it: smelting / machine / unsupported layout
                 blockers.put(node.target.id, "machine");
             }
+            return;
+        }
+        if (left <= 0) {
+            crafts.put(node, 0);
             return;
         }
         int output = Math.max(1, node.recipe.outputCount);

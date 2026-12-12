@@ -12,20 +12,39 @@ import cn.furina.recipetree.platform.Platform;
 /** Asks the server to pull the missing ingredients of a recipe/node out of nearby containers. */
 public final class MaterialRequester {
 
+    private static final java.util.Map<String, Long> LAST = new java.util.HashMap<>();
+
     private MaterialRequester() {
+    }
+
+    /** True when this item was asked for very recently; keeps SIA from spamming its toast. */
+    private static boolean throttled(String itemId) {
+        long now = System.currentTimeMillis();
+        Long last = LAST.get(itemId);
+        if (last != null && now - last < 1500) {
+            return true;
+        }
+        LAST.put(itemId, now);
+        return false;
     }
 
     /** Asks for one item by id; used by the aggregated batch pre-fetch. */
     public static void request(String itemId, int count) {
-        if (itemId != null && !itemId.isEmpty() && count > 0) {
+        if (itemId != null && !itemId.isEmpty() && count > 0 && !throttled(itemId)) {
             Platform.get().requestTakeItems(itemId, count);
         }
     }
 
     public static void requestFor(RecipeRef ref) {
+        requestFor(ref, 1);
+    }
+
+    /** Asks for the ingredients of {@code crafts} batches, not just one. */
+    public static void requestFor(RecipeRef ref, int crafts) {
         if (ref == null) {
             return;
         }
+        int batches = Math.max(1, crafts);
         SophisticatedItemActionsCompat.restock(ref, false);
         InventoryProbe probe = TreeClient.get().probe();
         for (IngredientSlot slot : ref.inputs) {
@@ -33,9 +52,9 @@ public final class MaterialRequester {
             if (pick == null) {
                 continue;
             }
-            int missing = slot.count - probe.count(pick.id);
+            int missing = slot.count * batches - probe.count(pick.id);
             if (missing > 0) {
-                Platform.get().requestTakeItems(pick.id, missing);
+                request(pick.id, missing);
             }
         }
     }
