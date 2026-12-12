@@ -84,7 +84,8 @@ public final class TreeClient {
 
     public static TreePlanner.Context context() {
         return new TreePlanner.Context(JeiBridge.get(), get().probe(), Platform.get().config(),
-                get().store.settings(), get().store.defaultRecipes, get().store.ingredientChoices);
+                get().store.settings(), get().store.defaultRecipes, get().store.ingredientChoices,
+                get().store.noRecipe);
     }
 
     @Nullable

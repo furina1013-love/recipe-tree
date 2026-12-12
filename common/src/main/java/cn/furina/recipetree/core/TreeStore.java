@@ -14,6 +14,8 @@ public final class TreeStore {
     public java.util.Map<String, String> defaultRecipes = new java.util.HashMap<>();
     /** "parentItemId#slotIndex" -> chosen alternative item id. */
     public java.util.Map<String, String> ingredientChoices = new java.util.HashMap<>();
+    /** Items the player explicitly turned back into plain materials. */
+    public java.util.Set<String> noRecipe = new java.util.HashSet<>();
 
     public CraftTree active() {
         if (trees.isEmpty()) {
@@ -88,6 +90,22 @@ public final class TreeStore {
             return;
         }
         ingredientChoices.put(parentId + "#" + slot, itemId);
+    }
+
+    public boolean recipeBlocked(String itemId) {
+        return itemId != null && noRecipe.contains(itemId);
+    }
+
+    public void blockRecipe(String itemId) {
+        if (itemId != null && !itemId.isEmpty()) {
+            noRecipe.add(itemId);
+        }
+    }
+
+    public void unblockRecipe(String itemId) {
+        if (itemId != null) {
+            noRecipe.remove(itemId);
+        }
     }
 
     public int buildCount(String treeId) {

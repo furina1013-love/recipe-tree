@@ -38,6 +38,7 @@ public final class CraftExecutor {
     private static int gridStuck;
     private static int resultWarmup;
     private static Job pendingJob;
+    private static int jobTransfers;
     private static int completed;
     /** True while the server is doing the crafting, so the client queue stays idle. */
     private static boolean serverMode;
@@ -85,6 +86,7 @@ public final class CraftExecutor {
 
     public static void clearQueue() {
         QUEUE.clear();
+        jobTransfers = 0;
         completed = 0;
         deferred = 0;
     }
@@ -191,7 +193,19 @@ public final class CraftExecutor {
         cn.furina.recipetree.debug.DebugLog.log("transfer " + job.itemId() + " x" + job.count()
                 + " recipe=" + job.ref().recipeId + " menu=" + menu.getClass().getSimpleName());
         java.util.Map<Integer, Integer> before = snapshotCounts(menu, job.itemId());
+        int maxTransfers = Math.max(1,
+                (job.count() + Math.max(1, job.ref().outputCount) - 1) / Math.max(1, job.ref().outputCount));
+        if (jobTransfers >= maxTransfers) {
+            cn.furina.recipetree.debug.DebugLog.log("job cap reached " + job.itemId() + " after " + jobTransfers);
+            jobTransfers = 0;
+            if (!QUEUE.isEmpty()) {
+                QUEUE.pollFirst();
+            }
+            cooldown = 4;
+            return;
+        }
         if (JeiBridge.get().transfer(job.ref(), menu, true)) {
+            jobTransfers++;
             pendingJob = job;
             TreeClient.feedback("recipetree.msg.crafting", nameOf(job.itemId()), QUEUE.size());
             snapshot = before;
@@ -273,6 +287,7 @@ public final class CraftExecutor {
 
     /** Removes the finished job and keeps the rest of the queue running. */
     private static void completeJob() {
+        jobTransfers = 0;
         String done = pendingOutput;
         Job job = pendingJob;
         pendingJob = null;
@@ -364,6 +379,7 @@ public final class CraftExecutor {
     }
 
     private static void skipJob() {
+        jobTransfers = 0;
         pendingJob = null;
         pendingOutput = null;
         snapshot.clear();
@@ -378,6 +394,7 @@ public final class CraftExecutor {
         QUEUE.clear();
         ATTEMPTS.clear();
         MISSES.clear();
+        jobTransfers = 0;
         gridStuck = 0;
         resultWarmup = 0;
         pendingJob = null;

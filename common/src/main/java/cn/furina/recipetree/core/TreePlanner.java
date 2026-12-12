@@ -18,10 +18,11 @@ import java.util.Set;
 public final class TreePlanner {
 
     public record Context(RecipeQuery query, InventoryProbe inventory, TreeConfig config, TreeSettings settings,
-                          java.util.Map<String, String> defaults, java.util.Map<String, String> choices) {
+                          java.util.Map<String, String> defaults, java.util.Map<String, String> choices,
+                          java.util.Set<String> blocked) {
 
         public Context(RecipeQuery query, InventoryProbe inventory, TreeConfig config, TreeSettings settings) {
-            this(query, inventory, config, settings, java.util.Map.of(), java.util.Map.of());
+            this(query, inventory, config, settings, java.util.Map.of(), java.util.Map.of(), java.util.Set.of());
         }
     }
 
@@ -102,6 +103,9 @@ public final class TreePlanner {
     /** Applies the "only one recipe -> pick it automatically" rule. */
     public static boolean resolveSingle(TreeNode node, Context ctx) {
         if (node.hasRecipe() || node.target == null) {
+            return false;
+        }
+        if (ctx.blocked() != null && ctx.blocked().contains(node.target.id)) {
             return false;
         }
         List<RecipeRef> recipes = ctx.query().recipesFor(node.target.id);

@@ -865,6 +865,9 @@ public final class TreeScreen extends Screen {
 
     private void applyPicked(TreeNode node, String id) {
         recordChoice(node, id);
+        if (node.target != null) {
+            TreeClient.get().store().unblockRecipe(node.target.id);
+        }
         node.target = new cn.furina.recipetree.core.ItemKey(id, Math.max(1, node.target.count));
         node.recipe = null;
         node.children.clear();
@@ -885,6 +888,7 @@ public final class TreeScreen extends Screen {
         node.expanded = false;
         if (node.target != null) {
             TreeClient.get().store().setDefaultRecipe(node.target.id, null);
+            TreeClient.get().store().blockRecipe(node.target.id);
         }
         TreePlanner.expand(tree.root, TreeClient.context());
         rebuild();
