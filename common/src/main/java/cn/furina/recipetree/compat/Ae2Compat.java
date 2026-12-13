@@ -37,6 +37,7 @@ public final class Ae2Compat {
     private static Method getInventory;
     private static Method getAvailableStacks;
     private static Method extract;
+    private static Method insert;
     private static Method itemKeyOf;
     private static Method actionSourceOfPlayer;
     private static Object actionableModulate;
@@ -65,6 +66,10 @@ public final class Ae2Compat {
 
             Class<?> meStorage = Class.forName("appeng.api.storage.MEStorage");
             getAvailableStacks = meStorage.getMethod("getAvailableStacks");
+            insert = meStorage.getMethod("insert",
+                    Class.forName("appeng.api.stacks.AEKey"), long.class,
+                    Class.forName("appeng.api.config.Actionable"),
+                    Class.forName("appeng.api.networking.security.IActionSource"));
             extract = meStorage.getMethod("extract",
                     Class.forName("appeng.api.stacks.AEKey"), long.class,
                     Class.forName("appeng.api.config.Actionable"),
@@ -174,17 +179,29 @@ public final class Ae2Compat {
                 break;
             }
             stack.setCount(1);
+            // never pull out more than the inventory can hold: that is what used to spit
+            // the overflow onto the ground
+            int room = roomFor(player, stack);
+            if (room <= 0) {
+                break;
+            }
             try {
                 Object key = itemKeyOf.invoke(null, stack);
                 Object source = actionSourceOfPlayer.invoke(null, player);
-                long got = (Long) extract.invoke(storage, key, (long) (count - taken), actionableModulate, source);
+                long want = Math.min(count - taken, room);
+                long got = (Long) extract.invoke(storage, key, want, actionableModulate, source);
                 if (got <= 0) {
                     break;
                 }
                 ItemStack out = stack.copy();
                 out.setCount((int) got);
                 if (!player.getInventory().add(out)) {
-                    player.drop(out, false);
+                    // put whatever did not fit back into the network instead of dropping it
+                    try {
+                        insert.invoke(storage, key, got, actionableModulate, source);
+                    } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+                    }
+                    break;
                 }
                 taken += (int) got;
             } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
@@ -192,6 +209,23 @@ public final class Ae2Compat {
             }
         }
         return taken;
+    }
+
+    /** Free slots in the player inventory for this item, in items. */
+    private static int roomFor(Player player, ItemStack sample) {
+        int room = 0;
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            ItemStack slot = player.getInventory().getItem(i);
+            if (slot.isEmpty()) {
+                room += sample.getMaxStackSize();
+            } else if (ItemStack.isSameItemSameComponents(slot, sample)) {
+                room += Math.max(0, slot.getMaxStackSize() - slot.getCount());
+            }
+            if (room >= 4096) {
+                return room;
+            }
+        }
+        return room;
     }
 
     private static String itemIdOf(Object aeKey) {

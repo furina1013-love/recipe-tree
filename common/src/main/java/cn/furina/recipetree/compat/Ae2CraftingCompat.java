@@ -46,10 +46,12 @@ public final class Ae2CraftingCompat {
     private static Class<?> simulationRequesterClass;
     private static Object calculationStrategy;
 
-    private static Future<?> pending;
-    private static Object pendingService;
-    private static Object pendingSource;
-    private static long pendingSince;
+    /** Several orders can be in flight: AE2 calculates each one asynchronously. */
+    private static final java.util.Deque<Pending> PENDING = new java.util.ArrayDeque<>();
+    private static final int MAX_PENDING = 8;
+
+    private record Pending(Future<?> future, Object service, Object source, long since) {
+    }
 
     private Ae2CraftingCompat() {
     }
@@ -154,10 +156,10 @@ public final class Ae2CraftingCompat {
             if (!(future instanceof Future<?> pendingFuture)) {
                 return false;
             }
-            pending = pendingFuture;
-            pendingService = service;
-            pendingSource = source;
-            pendingSince = System.currentTimeMillis();
+            while (PENDING.size() >= MAX_PENDING) {
+                PENDING.pollFirst();
+            }
+            PENDING.addLast(new Pending(pendingFuture, service, source, System.currentTimeMillis()));
             return true;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             return false;
@@ -177,30 +179,34 @@ public final class Ae2CraftingCompat {
                 new Class<?>[]{simulationRequesterClass}, handler);
     }
 
-    /** Called from the client tick: submits the job once the calculation finished. */
+    /** Called from the client tick: submits every job whose calculation has finished. */
     public static void tick() {
-        Future<?> future = pending;
-        if (future == null) {
+        if (PENDING.isEmpty()) {
             return;
         }
-        if (!future.isDone()) {
-            if (System.currentTimeMillis() - pendingSince > TIMEOUT_MS) {
-                pending = null;
-                cn.furina.recipetree.debug.DebugLog.log("ae2 crafting calculation timed out");
+        long now = System.currentTimeMillis();
+        java.util.Iterator<Pending> iterator = PENDING.iterator();
+        while (iterator.hasNext()) {
+            Pending pending = iterator.next();
+            if (!pending.future().isDone()) {
+                if (now - pending.since() > TIMEOUT_MS) {
+                    iterator.remove();
+                    cn.furina.recipetree.debug.DebugLog.log("ae2 crafting calculation timed out");
+                }
+                continue;
             }
-            return;
+            iterator.remove();
+            submit(pending);
         }
-        Object service = pendingService;
-        Object source = pendingSource;
-        pending = null;
-        pendingService = null;
-        pendingSource = null;
+    }
+
+    private static void submit(Pending pending) {
         try {
-            Object plan = future.get(0, TimeUnit.MILLISECONDS);
-            if (plan == null || service == null) {
+            Object plan = pending.future().get(0, TimeUnit.MILLISECONDS);
+            if (plan == null || pending.service() == null) {
                 return;
             }
-            Object result = submitJob.invoke(service, plan, null, null, true, source);
+            Object result = submitJob.invoke(pending.service(), plan, null, null, true, pending.source());
             boolean ok = result != null && Boolean.TRUE.equals(submitSuccessful.invoke(result));
             cn.furina.recipetree.debug.DebugLog.log("ae2 submit " + (ok ? "OK" : "FAILED"));
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
