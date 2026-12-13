@@ -218,7 +218,9 @@ public final class Ae2Compat {
             ItemStack slot = player.getInventory().getItem(i);
             if (slot.isEmpty()) {
                 room += sample.getMaxStackSize();
-            } else if (ItemStack.isSameItemSameComponents(slot, sample)) {
+            } else if (slot.getItem() == sample.getItem()) {
+                // same item type: 1.20.1 and 1.21.1 disagree on how to compare components,
+                // and the worst case here is one extra slot of room
                 room += Math.max(0, slot.getMaxStackSize() - slot.getCount());
             }
             if (room >= 4096) {
