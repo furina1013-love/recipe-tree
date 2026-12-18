@@ -53,6 +53,8 @@ public final class TreeClient {
         store.catalysts = loaded.catalysts == null ? new java.util.HashSet<>() : loaded.catalysts;
         store.buildCounts = loaded.buildCounts == null ? new java.util.HashMap<>() : loaded.buildCounts;
         store.yields = loaded.yields == null ? new java.util.HashMap<>() : loaded.yields;
+        store.containerReturns = loaded.containerReturns == null ? new java.util.HashMap<>() : loaded.containerReturns;
+        cn.furina.recipetree.core.ContainerCache.load(store.containerReturns);
         TreeSelection.clear();
         if (JeiBridge.available()) {
             JeiBridge.get().restoreBookmarks(store.trees);
@@ -64,6 +66,9 @@ public final class TreeClient {
     }
 
     public void save() {
+        if (!cn.furina.recipetree.core.ContainerCache.isEmpty()) {
+            store.containerReturns = cn.furina.recipetree.core.ContainerCache.snapshot();
+        }
         if (storageFile != null) {
             TreeJson.save(storageFile, store);
         }

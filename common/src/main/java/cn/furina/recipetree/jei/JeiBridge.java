@@ -166,7 +166,17 @@ public final class JeiBridge implements RecipeQuery {
                 count = Math.max(count, stack.getCount());
                 reusable |= Platform.get().hasCraftingRemainder(stack);
                 if (ingredient.containerId == null) {
-                    ingredient.containerId = Platform.get().craftingRemainderId(stack);
+                    String optionId = Platform.get().itemId(stack.getItem());
+                    String cached = cn.furina.recipetree.core.ContainerCache.get(optionId);
+                    if (cached != null) {
+                        ingredient.containerId = cached;
+                    } else {
+                        String remainder = Platform.get().craftingRemainderId(stack);
+                        if (remainder != null) {
+                            ingredient.containerId = remainder;
+                            cn.furina.recipetree.core.ContainerCache.put(optionId, remainder);
+                        }
+                    }
                 }
                 ingredient.options.add(new ItemKey(Platform.get().itemId(stack.getItem()), 1));
             }

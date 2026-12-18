@@ -18,6 +18,8 @@ public final class TreeStore {
     public java.util.Set<String> noRecipe = new java.util.HashSet<>();
     /** Items learned to sit in a recipe without being consumed (templates, molds). */
     public java.util.Set<String> catalysts = new java.util.HashSet<>();
+    /** ingredient item id -> container it hands back (cached, see ContainerCache). */
+    public java.util.Map<String, String> containerReturns = new java.util.HashMap<>();
     /** recipeId -> how many items one craft really gave (chance outputs, wrong JEI counts). */
     public java.util.Map<String, Yield> yields = new java.util.HashMap<>();
 
