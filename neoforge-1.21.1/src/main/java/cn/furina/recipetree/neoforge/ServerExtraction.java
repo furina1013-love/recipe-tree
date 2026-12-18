@@ -27,6 +27,24 @@ public final class ServerExtraction {
     private ServerExtraction() {
     }
 
+    /** Inserts as much of {@code stack} as possible into nearby containers; returns the rest. */
+    private static ItemStack stash(ServerPlayer player, ItemStack stack, List<BlockPos> positions) {
+        ItemStack rest = stack;
+        for (BlockPos pos : positions) {
+            if (rest.isEmpty()) {
+                break;
+            }
+            IItemHandler handler = player.level().getCapability(Capabilities.ItemHandler.BLOCK, pos, null);
+            if (handler == null) {
+                continue;
+            }
+            for (int slot = 0; slot < handler.getSlots() && !rest.isEmpty(); slot++) {
+                rest = handler.insertItem(slot, rest, false);
+            }
+        }
+        return rest;
+    }
+
     public static void take(ServerPlayer player, String itemId, int count) {
         takeAll(player, Map.of(itemId, count));
     }
@@ -110,7 +128,11 @@ public final class ServerExtraction {
                 if (!extracted.isEmpty()) {
                     remaining.put(key, need - extracted.getCount());
                     if (!player.getInventory().add(extracted)) {
-                        player.drop(extracted, false);
+                        // backpack full: put the rest into the nearest container that has room
+                        ItemStack left = stash(player, extracted, positions);
+                        if (!left.isEmpty()) {
+                            player.drop(left, false);
+                        }
                     }
                 }
             }
