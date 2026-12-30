@@ -23,6 +23,15 @@ public final class DebugLog {
         }
     }
 
+    /** Switches logging on or off without losing the file path (config reload). */
+    public static void setEnabled(boolean on) {
+        boolean was = enabled;
+        enabled = on && file != null;
+        if (enabled && !was) {
+            log("--- session start ---");
+        }
+    }
+
     public static boolean enabled() {
         return enabled;
     }

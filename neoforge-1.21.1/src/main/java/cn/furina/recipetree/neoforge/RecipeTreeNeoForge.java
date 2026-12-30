@@ -16,7 +16,7 @@ public final class RecipeTreeNeoForge {
     public RecipeTreeNeoForge(IEventBus modBus, ModContainer container) {
         upgradeConfigFile();
         cn.furina.recipetree.debug.DebugLog.setup(
-                net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get(), true);
+                net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get(), false);
         container.registerConfig(ModConfig.Type.COMMON, NeoConfig.SPEC);
         modBus.addListener(NeoConfig::onLoad);
         modBus.addListener(NeoNetwork::register);
@@ -31,7 +31,7 @@ public final class RecipeTreeNeoForge {
         try {
             if (java.nio.file.Files.isRegularFile(file)) {
                 String text = java.nio.file.Files.readString(file);
-                if (!text.contains("configVersion = 2")) {
+                if (!cn.furina.recipetree.config.TreeConfig.isCurrentConfig(text)) {
                     java.nio.file.Files.move(file, file.resolveSibling("recipetree-common.toml.bak"),
                             java.nio.file.StandardCopyOption.REPLACE_EXISTING);
                 }

@@ -376,10 +376,6 @@ public final class CraftExecutor {
         }
     }
 
-    /**
-     * Learns which inputs survived the craft (templates, molds) and only clears the grid when
-     * something consumable is left in it.
-     */
     /** How often an ingredient stayed in the grid after a craft (a catalyst needs 2). */
     private static final Map<String, Integer> CATALYST_SEEN = new HashMap<>();
 

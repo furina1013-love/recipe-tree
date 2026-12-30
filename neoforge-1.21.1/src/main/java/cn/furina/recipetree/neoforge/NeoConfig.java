@@ -31,7 +31,7 @@ public final class NeoConfig {
         EXTRACT_RANGE = builder.comment("取材料半径（格）/ Radius for pulling ingredients out of nearby containers")
                 .defineInRange("extractRange", 10, 1, 32);
         CONFIG_VERSION = builder.comment("配置结构版本（结构变动时会自动升级）/ Config schema version")
-                .defineInRange("configVersion", 3, 1, 99);
+                .defineInRange("configVersion", TreeConfig.CURRENT_VERSION, 1, 99);
         TEST_MODE = builder.comment("测试模式：写入 config/recipetree/debug.log / Test mode debug log")
                 .define("testMode", false);
         USE_SIA = builder.comment("装了精妙操作时复用其存储适配器取材料（任意半径）/ Use SIA storage adapters when installed")
@@ -69,6 +69,7 @@ public final class NeoConfig {
         TREE.useSophisticatedItemActions = USE_SIA.get();
         TREE.configVersion = CONFIG_VERSION.get();
         TREE.testMode = TEST_MODE.get();
+        cn.furina.recipetree.debug.DebugLog.setEnabled(TREE.testMode);
         TREE.maxTreeDepth = MAX_DEPTH.get();
         TREE.showRecipeTreeButton = BUTTON_RECIPE.get();
         TREE.showBookmarkButton = BUTTON_BOOKMARK.get();

@@ -18,7 +18,7 @@ public final class RecipeTreeForge {
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
         upgradeConfigFile();
         cn.furina.recipetree.debug.DebugLog.setup(
-                net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get(), true);
+                net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get(), false);
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, ForgeConfig.SPEC);
         modBus.addListener(ForgeConfig::onLoad);
         modBus.addListener(this::commonSetup);
@@ -32,7 +32,7 @@ public final class RecipeTreeForge {
         try {
             if (java.nio.file.Files.isRegularFile(file)) {
                 String text = java.nio.file.Files.readString(file);
-                if (!text.contains("configVersion = 2")) {
+                if (!cn.furina.recipetree.config.TreeConfig.isCurrentConfig(text)) {
                     java.nio.file.Files.move(file, file.resolveSibling("recipetree-common.toml.bak"),
                             java.nio.file.StandardCopyOption.REPLACE_EXISTING);
                 }

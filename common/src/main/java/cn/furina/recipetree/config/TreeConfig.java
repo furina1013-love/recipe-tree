@@ -19,7 +19,25 @@ public final class TreeConfig {
     public int maxTreeDepth = 16;
 
     /** Config schema version; bumped when keys move or disappear. */
-    public int configVersion = 3;
+    public static final int CURRENT_VERSION = 3;
+    public int configVersion = CURRENT_VERSION;
+
+    /** True when the text of a saved config file already uses the current schema. */
+    public static boolean isCurrentConfig(String text) {
+        if (text == null) {
+            return false;
+        }
+        java.util.regex.Matcher matcher = java.util.regex.Pattern
+                .compile("configVersion\\s*=\\s*(\\d+)").matcher(text);
+        if (!matcher.find()) {
+            return false;
+        }
+        try {
+            return Integer.parseInt(matcher.group(1)) == CURRENT_VERSION;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
     /** Test mode: write a debug log to config/recipetree/debug.log. */
     public boolean testMode = false;
 
