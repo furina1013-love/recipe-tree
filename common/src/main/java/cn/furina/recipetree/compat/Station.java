@@ -62,20 +62,29 @@ public final class Station {
 
     private static Station generic(AbstractContainerMenu menu) {
         Minecraft minecraft = Minecraft.getInstance();
-        Slot result = null;
         List<Slot> others = new ArrayList<>();
+        Slot readOnlyResult = null;
+        Slot namedResult = null;
         for (Slot slot : menu.slots) {
             if (minecraft.player != null && slot.container == minecraft.player.getInventory()) {
                 continue;
             }
             String name = slot.getClass().getSimpleName().toLowerCase(java.util.Locale.ROOT);
-            boolean looksLikeResult = name.contains("result") || name.contains("output");
-            if (looksLikeResult && result == null) {
-                result = slot;
-            } else if (!looksLikeResult) {
+            boolean resultName = name.contains("result") || name.contains("output");
+            if (!resultName) {
                 others.add(slot);
+                continue;
+            }
+            // a result slot refuses placement; some grids merely *name* an input "result"
+            boolean readOnly = !slot.mayPlace(net.minecraft.world.item.ItemStack.EMPTY);
+            if (namedResult == null) {
+                namedResult = slot;
+            }
+            if (readOnly && readOnlyResult == null) {
+                readOnlyResult = slot;
             }
         }
+        Slot result = readOnlyResult != null ? readOnlyResult : namedResult;
         if (result == null || others.isEmpty() || others.size() > 16) {
             return null;
         }
