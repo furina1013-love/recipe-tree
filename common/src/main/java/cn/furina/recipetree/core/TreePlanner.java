@@ -325,6 +325,43 @@ public final class TreePlanner {
         return total;
     }
 
+    /**
+     * Every node status in one post-order pass. Calling {@link #statusOf} per node walks the
+     * subtree again each time, which is quadratic and shows up on big trees every frame.
+     */
+    public static java.util.Map<TreeNode, NodeStatus> statuses(TreeNode root, Context ctx) {
+        java.util.Map<TreeNode, NodeStatus> out = new java.util.IdentityHashMap<>();
+        fillStatus(root, ctx, out);
+        return out;
+    }
+
+    private static NodeStatus fillStatus(TreeNode node, Context ctx, java.util.Map<TreeNode, NodeStatus> out) {
+        if (node == null) {
+            return NodeStatus.UNRESOLVED;
+        }
+        if (node.target == null) {
+            out.put(node, NodeStatus.UNRESOLVED);
+            return NodeStatus.UNRESOLVED;
+        }
+        if (ctx.inventory() != null && ctx.inventory().hasAny(node.targets(), node.target.count)) {
+            out.put(node, NodeStatus.AVAILABLE);
+            return NodeStatus.AVAILABLE;
+        }
+        if (!node.hasRecipe()) {
+            out.put(node, NodeStatus.UNRESOLVED);
+            return NodeStatus.UNRESOLVED;
+        }
+        NodeStatus result = node.recipe.requiresMachine ? NodeStatus.MISSING : NodeStatus.CRAFTABLE;
+        for (TreeNode child : node.children) {
+            NodeStatus childStatus = fillStatus(child, ctx, out);
+            if (childStatus == NodeStatus.UNRESOLVED || childStatus == NodeStatus.MISSING) {
+                result = NodeStatus.MISSING;
+            }
+        }
+        out.put(node, result);
+        return result;
+    }
+
     public static NodeStatus statusOf(TreeNode node, Context ctx) {
         if (node == null || node.target == null) {
             return NodeStatus.UNRESOLVED;

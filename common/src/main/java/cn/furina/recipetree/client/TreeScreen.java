@@ -34,6 +34,8 @@ public final class TreeScreen extends Screen {
     private boolean showMaterials = true;
     private boolean showBatch;
     private TreeLayout.NodePos hovered;
+    /** Status of every node, computed once per frame in render(). */
+    private java.util.Map<TreeNode, NodeStatus> statuses = java.util.Collections.emptyMap();
     private int lastMouseX;
     private int lastMouseY;
     private TreeNode pickingNode;
@@ -102,6 +104,14 @@ public final class TreeScreen extends Screen {
         int originX = canvasX + canvasW / 2 - Math.max(layout.width, 1) / 2 + panX;
         int originY = canvasY + 10 + panY;
 
+        cn.furina.recipetree.core.TreePlan plan = null;
+        if (tree != null && tree.root != null) {
+            plan = cn.furina.recipetree.core.TreePlan.of(tree.root, TreeClient.get().probe());
+            statuses = TreePlanner.statuses(tree.root, TreeClient.context());
+        } else {
+            statuses = java.util.Collections.emptyMap();
+        }
+
         if (tree == null || tree.root == null) {
             graphics.drawString(font, Component.translatable("recipetree.screen.empty"),
                     canvasX + 8, canvasY + canvasH / 2, 0xFF999999, false);
@@ -126,15 +136,11 @@ public final class TreeScreen extends Screen {
         if (showBatch) {
             drawBatchPanel(graphics, width - 100, sideY, 88, sideH);
         }
-        TreeMaterialsPanel.drawStrip(graphics, font, tree == null ? null : tree.root,
+        TreeMaterialsPanel.drawStrip(graphics, font, tree == null ? null : tree.root, plan,
                 canvasX, canvasY + canvasH - 40, canvasW, 40, tree == null ? 0xFF4A90D9 : tree.color);
 
-        if (tree != null && tree.root != null) {
-            cn.furina.recipetree.core.TreePlan plan =
-                    cn.furina.recipetree.core.TreePlan.of(tree.root, TreeClient.get().probe());
-            if (!plan.missing.isEmpty()) {
-                cn.furina.recipetree.craft.Availability.request(plan.missing.keySet());
-            }
+        if (plan != null && !plan.missing.isEmpty()) {
+            cn.furina.recipetree.craft.Availability.request(plan.missing.keySet());
         }
         drawTopButtons(graphics, mouseX, mouseY);
         drawSwitches(graphics, mouseX, mouseY);
@@ -530,7 +536,10 @@ public final class TreeScreen extends Screen {
     }
 
     private int statusColor(TreeNode node) {
-        NodeStatus status = TreePlanner.statusOf(node, TreeClient.context());
+        NodeStatus status = statuses.get(node);
+        if (status == null) {
+            status = TreePlanner.statusOf(node, TreeClient.context());
+        }
         return switch (status) {
             case AVAILABLE -> 0xFF4CAF50;
             case CRAFTABLE -> 0xFFFFC107;

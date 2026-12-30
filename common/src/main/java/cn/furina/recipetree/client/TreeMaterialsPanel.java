@@ -52,13 +52,19 @@ public final class TreeMaterialsPanel {
 
     /** Total materials as one horizontal strip under the tree. */
     public static void drawStrip(GuiGraphics graphics, Font font, TreeNode root, int x, int y, int width, int height, int color) {
+        drawStrip(graphics, font, root, null, x, y, width, height, color);
+    }
+
+    /** Strip that reuses the plan the screen already computed for this frame. */
+    public static void drawStrip(GuiGraphics graphics, Font font, TreeNode root,
+                                 TreePlan known, int x, int y, int width, int height, int color) {
         graphics.fill(x, y, x + width, y + height, 0xE0141820);
         graphics.fill(x, y, x + width, y + 1, 0xFF4A90D9);
         graphics.drawString(font, Component.translatable("recipetree.screen.total"), x + 4, y + 3, 0xFFFFFFFF, false);
         if (root == null) {
             return;
         }
-        TreePlan plan = TreePlan.of(root, TreeClient.get().probe());
+        TreePlan plan = known != null ? known : TreePlan.of(root, TreeClient.get().probe());
         int cx = x + 4;
         int cy = y + 15;
         for (Map.Entry<String, Integer> entry : plan.total.entrySet()) {
