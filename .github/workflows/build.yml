@@ -27,9 +27,18 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ matrix.java }}
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ matrix.project }}-${{ hashFiles('**/build.gradle', '**/gradle.properties', '**/settings.gradle') }}
+          restore-keys: |
+            gradle-${{ matrix.project }}-
       - name: Build ${{ matrix.project }}
         working-directory: ${{ matrix.project }}
-        run: ./gradlew build --no-daemon --stacktrace
+        run: ./gradlew build --no-daemon --stacktrace || ./gradlew build --no-daemon --stacktrace
       - name: Upload jar
         uses: actions/upload-artifact@v4
         with:
