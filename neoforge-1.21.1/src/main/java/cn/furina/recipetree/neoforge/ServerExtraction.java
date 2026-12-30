@@ -181,9 +181,15 @@ public final class ServerExtraction {
                 result.merge(key, stack.getCount(), Integer::sum);
             }
         }
-        if (result.size() < ids.size()) {
+        java.util.List<String> zero = new ArrayList<>();
+        for (String id : ids) {
+            if (id != null && !id.isEmpty() && result.getOrDefault(id, 0) <= 0) {
+                zero.add(id);
+            }
+        }
+        if (!zero.isEmpty()) {
             java.util.Map<String, Integer> me = cn.furina.recipetree.compat.Ae2Compat.counts(
-                    player.level(), center, range, ids);
+                    player.level(), center, range, zero);
             me.forEach((id, amount) -> result.merge(id, amount, Integer::sum));
         }
         return result;

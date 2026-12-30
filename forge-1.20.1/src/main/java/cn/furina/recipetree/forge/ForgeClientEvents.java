@@ -69,7 +69,6 @@ public final class ForgeClientEvents {
         }
         TreeClient.get().tick();
         CraftExecutor.tick();
-        cn.furina.recipetree.compat.Ae2CraftingCompat.tick();
         if (TreeClient.get().takeOpenRequest()) {
             Minecraft.getInstance().setScreen(new TreeScreen(TreeClient.get().activeTree()));
         }

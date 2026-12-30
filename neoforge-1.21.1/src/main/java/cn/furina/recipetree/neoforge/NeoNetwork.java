@@ -27,6 +27,7 @@ public final class NeoNetwork {
         registrar.playToServer(ServerCraftPayload.TYPE, ServerCraftPayload.STREAM_CODEC, ServerCraftPayload::handle);
         registrar.playToClient(ServerCraftResultPayload.TYPE, ServerCraftResultPayload.STREAM_CODEC, ServerCraftResultPayload::handle);
         registrar.playToClient(AvailabilityResponsePayload.TYPE, AvailabilityResponsePayload.STREAM_CODEC, AvailabilityResponsePayload::handle);
+        registrar.playToServer(Ae2CraftPayload.TYPE, Ae2CraftPayload.STREAM_CODEC, Ae2CraftPayload::handle);
     }
 
     public static ResourceLocation channelId() {
@@ -59,6 +60,15 @@ public final class NeoNetwork {
         if (!itemIds.isEmpty() && net.minecraft.client.Minecraft.getInstance().getConnection() != null) {
             PacketDistributor.sendToServer(new AvailabilityRequestPayload(new java.util.ArrayList<>(itemIds)));
         }
+    }
+
+    public static boolean sendAe2Craft(String itemId, int amount) {
+        if (itemId == null || itemId.isEmpty() || amount <= 0
+                || net.minecraft.client.Minecraft.getInstance().getConnection() == null) {
+            return false;
+        }
+        PacketDistributor.sendToServer(new Ae2CraftPayload(itemId, Math.min(amount, 1_000_000)));
+        return true;
     }
 
     public static void sendTakeRequest(String itemId, int count) {
@@ -194,6 +204,32 @@ public final class NeoNetwork {
 
         static void handle(ServerCraftResultPayload payload, IPayloadContext context) {
             context.enqueueWork(() -> cn.furina.recipetree.craft.ServerCraftStatus.accept(payload.made(), payload.done()));
+        }
+    }
+
+    /** Client -> server: ask the ME network to craft this item. */
+    public record Ae2CraftPayload(String itemId, int amount) implements CustomPacketPayload {
+
+        public static final Type<Ae2CraftPayload> TYPE =
+                new Type<>(ResourceLocation.fromNamespaceAndPath(RecipeTree.MODID, "ae2_craft"));
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, Ae2CraftPayload> STREAM_CODEC =
+                StreamCodec.composite(
+                        ByteBufCodecs.STRING_UTF8, Ae2CraftPayload::itemId,
+                        ByteBufCodecs.VAR_INT, Ae2CraftPayload::amount,
+                        Ae2CraftPayload::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+
+        static void handle(Ae2CraftPayload payload, IPayloadContext context) {
+            context.enqueueWork(() -> {
+                if (context.player() instanceof ServerPlayer player) {
+                    cn.furina.recipetree.compat.Ae2CraftingCompat.request(player, payload.itemId(), payload.amount());
+                }
+            });
         }
     }
 }

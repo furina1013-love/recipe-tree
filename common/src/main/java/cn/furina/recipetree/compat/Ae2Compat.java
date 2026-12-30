@@ -117,20 +117,47 @@ public final class Ae2Compat {
         }
     }
 
+    private static Object cachedStorage;
+    private static Level cachedLevel;
+    private static BlockPos cachedCenter;
+    private static int cachedRange = -1;
+    private static long cachedAt = Long.MIN_VALUE;
+
+    /**
+     * Storage of the network around {@code center}, cached briefly: the cube scan below is far
+     * too expensive to repeat for every requested item.
+     */
+    private static Object storage(Level level, BlockPos center, int range) {
+        long now = level.getGameTime();
+        if (cachedStorage != null && cachedLevel == level && cachedRange == range
+                && cachedCenter != null && cachedCenter.distSqr(center) <= 16 && now - cachedAt < 40) {
+            return cachedStorage;
+        }
+        Object found = null;
+        for (BlockPos pos : BlockPos.betweenClosed(center.offset(-range, -range, -range),
+                center.offset(range, range, range))) {
+            found = network(level, pos.immutable());
+            if (found != null) {
+                break;
+            }
+        }
+        if (found != null) {
+            cachedStorage = found;
+            cachedLevel = level;
+            cachedCenter = center.immutable();
+            cachedRange = range;
+            cachedAt = now;
+        }
+        return found;
+    }
+
     /** Counts how many of each requested item exist in the ME network around the player. */
     public static Map<String, Integer> counts(Level level, BlockPos center, int range, java.util.List<String> ids) {
         Map<String, Integer> result = new HashMap<>();
         if (!ready() || ids == null || ids.isEmpty()) {
             return result;
         }
-        Object storage = null;
-        for (BlockPos pos : BlockPos.betweenClosed(center.offset(-range, -range, -range),
-                center.offset(range, range, range))) {
-            storage = network(level, pos.immutable());
-            if (storage != null) {
-                break;
-            }
-        }
+        Object storage = storage(level, center, range);
         if (storage == null) {
             return result;
         }
@@ -161,24 +188,17 @@ public final class Ae2Compat {
         if (!ready() || player == null || count <= 0) {
             return 0;
         }
-        Object storage = null;
-        for (BlockPos pos : BlockPos.betweenClosed(center.offset(-range, -range, -range),
-                center.offset(range, range, range))) {
-            storage = network(level, pos.immutable());
-            if (storage != null) {
-                break;
-            }
-        }
+        Object storage = storage(level, center, range);
         if (storage == null) {
             return 0;
         }
+        ItemStack stack = cn.furina.recipetree.platform.Platform.get().stack(itemId, 1);
+        if (stack.isEmpty()) {
+            return 0;
+        }
+        stack.setCount(1);
         int taken = 0;
         while (taken < count) {
-            ItemStack stack = cn.furina.recipetree.platform.Platform.get().stack(itemId, 1);
-            if (stack.isEmpty()) {
-                break;
-            }
-            stack.setCount(1);
             // never pull out more than the inventory can hold: that is what used to spit
             // the overflow onto the ground
             int room = roomFor(player, stack);
@@ -195,15 +215,15 @@ public final class Ae2Compat {
                 }
                 ItemStack out = stack.copy();
                 out.setCount((int) got);
-                if (!player.getInventory().add(out)) {
-                    // put whatever did not fit back into the network instead of dropping it
+                if (!player.getInventory().add(out) && !out.isEmpty()) {
+                    // Inventory.add keeps what fit and leaves the rest in the stack: put exactly
+                    // that remainder back into the network, never on the ground
                     try {
-                        insert.invoke(storage, key, got, actionableModulate, source);
+                        insert.invoke(storage, key, (long) out.getCount(), actionableModulate, source);
                     } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
                     }
-                    break;
                 }
-                taken += (int) got;
+                taken += (int) got - out.getCount();
             } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
                 break;
             }

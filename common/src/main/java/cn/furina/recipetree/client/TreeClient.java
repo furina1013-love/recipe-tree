@@ -328,54 +328,25 @@ public final class TreeClient {
      * Returns how many items were requested.
      */
     public int requestAe2(CraftTree tree) {
-        if (tree == null || tree.root == null) {
+        if (tree == null || tree.root == null || tree.root.target == null) {
             return 0;
         }
-        var minecraft = Minecraft.getInstance();
-        if (minecraft.player == null || minecraft.level == null) {
+        if (Minecraft.getInstance().player == null) {
             return 0;
         }
-        if (!cn.furina.recipetree.compat.Ae2CraftingCompat.available()) {
+        if (!Platform.get().isModLoaded("ae2")) {
             feedback("recipetree.msg.no_ae2");
             return 0;
         }
-        // Ask for the finished item, not its leaves: AE2 plans the whole chain itself, which is
-        // what makes sub-levels with their own recipes actually get crafted.
-        int requested = 0;
-        if (tree.root.target != null) {
-            ItemStack root = Platform.get().stack(tree.root.target.id, 1);
-            // the tree's configured batch size wins over the root node's own count
-            int amount = Math.max(Math.max(1, tree.root.target.count), store.buildCount(tree.id));
-            if (!root.isEmpty() && cn.furina.recipetree.compat.Ae2CraftingCompat.request(minecraft.player,
-                    minecraft.level, minecraft.player.blockPosition(), Platform.get().config().extractRange,
-                    root, amount)) {
-                requested++;
-            }
-        }
-        if (requested == 0) {
-            // the network cannot make the root: fall back to whatever leaf it can make
-            cn.furina.recipetree.core.TreePlan plan = cn.furina.recipetree.core.TreePlan.of(tree.root, probe());
-            for (java.util.Map.Entry<String, Integer> entry : plan.missing.entrySet()) {
-                if (requested >= 8) {
-                    break;
-                }
-                ItemStack stack = Platform.get().stack(entry.getKey(), 1);
-                if (stack.isEmpty()) {
-                    continue;
-                }
-                if (cn.furina.recipetree.compat.Ae2CraftingCompat.request(minecraft.player, minecraft.level,
-                        minecraft.player.blockPosition(), Platform.get().config().extractRange, stack,
-                        Math.max(1, entry.getValue()))) {
-                    requested++;
-                }
-            }
-        }
-        if (requested == 0) {
+        // Send the finished item, not its leaves: AE2 plans the whole chain itself, so
+        // sub-levels with their own recipes get crafted too.
+        int amount = Math.max(1, Math.max(tree.root.target.count, store.buildCount(tree.id)));
+        if (!Platform.get().requestAe2Craft(tree.root.target.id, amount)) {
             feedback("recipetree.msg.ae2_none");
-        } else {
-            feedback("recipetree.msg.ae2_sent", requested);
+            return 0;
         }
-        return requested;
+        feedback("recipetree.msg.ae2_sent", amount);
+        return amount;
     }
 
     /** Writes a plain-text shopping list next to the tree file and copies it to the clipboard. */

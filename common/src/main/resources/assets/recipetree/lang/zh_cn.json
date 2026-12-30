@@ -95,5 +95,8 @@
   "recipetree.msg.exported": "清单已导出到 config/recipetree/exports（已复制到剪贴板）",
   "recipetree.msg.no_ae2": "没装 AE2，无法让网络下单",
   "recipetree.msg.ae2_none": "没有向 AE2 下任何订单（缺料不可合成或周围无网络）",
-  "recipetree.msg.ae2_sent": "已向 AE2 提交 %s 个合成订单"
+  "recipetree.msg.ae2_sent": "已请求 AE2 合成 %s 个",
+  "recipetree.msg.ae2_no_plan": "AE2 无法合成 %s：缺 %s 种材料或样板",
+  "recipetree.msg.ae2_submitted": "AE2 已开始合成 %s ×%s",
+  "recipetree.msg.ae2_rejected": "AE2 拒绝了合成请求（没有空闲合成 CPU？）"
 }

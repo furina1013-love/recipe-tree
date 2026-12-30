@@ -24,7 +24,7 @@ public final class TreeScreen extends Screen {
     private static final int TAB_W = 112;
     private static final int BUTTON_W = 50;
 
-    private final CraftTree tree;
+    private CraftTree tree;
     private TreeLayout layout;
     private int panX;
     private int panY;
@@ -1179,6 +1179,7 @@ public final class TreeScreen extends Screen {
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_Z && Screen.hasControlDown()) {
             if (TreeClient.get().undo()) {
+                tree = TreeClient.get().activeTree();
                 rebuild();
                 TreeClient.feedback("recipetree.msg.undone");
             } else {

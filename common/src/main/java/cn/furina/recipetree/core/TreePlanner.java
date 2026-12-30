@@ -99,6 +99,7 @@ public final class TreePlanner {
             child.acceptable = acceptableFor(slot, chosen, ctx);
             child.catalyst = ctx.catalysts() != null && ctx.catalysts().contains(child.target.id);
             child.containerId = slot.containerId;
+            child.cycle = false;
             next.add(child);
 
             if (path.contains(child.target.id)) {
@@ -201,6 +202,8 @@ public final class TreePlanner {
             } else {
                 existing.target.count += child.target.count;
                 existing.slotCount = Math.max(1, existing.slotCount + child.slotCount);
+                existing.cycle |= child.cycle;
+                existing.catalyst |= child.catalyst;
                 for (String id : child.acceptable) {
                     if (!existing.acceptable.contains(id)) {
                         existing.acceptable.add(id);

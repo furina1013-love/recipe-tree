@@ -79,6 +79,11 @@ public final class NeoPlatform implements Platform {
     }
 
     @Override
+    public boolean requestAe2Craft(String itemId, int amount) {
+        return NeoNetwork.sendAe2Craft(itemId, amount);
+    }
+
+    @Override
     public void requestTakeItems(String itemId, int count) {
         NeoNetwork.sendTakeRequest(itemId, count);
     }

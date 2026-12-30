@@ -85,10 +85,13 @@ public final class TreePlan {
             int wanted = (child.reusable || child.catalyst) ? perCraft : perCraft * count;
             walk(child, wanted);
             if (child.containerId != null && !child.containerId.isEmpty() && !child.catalyst) {
-                // the container comes back on every craft, so later branches can reuse it
-                int given = perCraft * count;
-                add(pool, child.containerId, given);
-                add(returns, child.containerId, given);
+                // only what was actually covered hands a container back
+                int uncovered = remaining.getOrDefault(child, 0);
+                int given = wanted - uncovered;
+                if (given > 0) {
+                    add(pool, child.containerId, given);
+                    add(returns, child.containerId, given);
+                }
             }
         }
         order.add(node);

@@ -95,5 +95,8 @@
   "recipetree.msg.exported": "List exported to config/recipetree/exports (copied to clipboard)",
   "recipetree.msg.no_ae2": "AE2 is not installed",
   "recipetree.msg.ae2_none": "Nothing was requested from AE2 (not craftable, or no network in range)",
-  "recipetree.msg.ae2_sent": "Sent %s crafting jobs to AE2"
+  "recipetree.msg.ae2_sent": "Asked AE2 to craft %s",
+  "recipetree.msg.ae2_no_plan": "AE2 cannot craft %s: %s material(s) or patterns missing",
+  "recipetree.msg.ae2_submitted": "AE2 started crafting %s x%s",
+  "recipetree.msg.ae2_rejected": "AE2 rejected the crafting request (no free crafting CPU?)"
 }

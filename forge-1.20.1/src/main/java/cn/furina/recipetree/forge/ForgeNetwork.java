@@ -52,6 +52,11 @@ public final class ForgeNetwork {
                 .decoder(ServerCraftResult::decode)
                 .consumerMainThread(ServerCraftResult::handle)
                 .add();
+        channel.messageBuilder(Ae2Craft.class, 5)
+                .encoder(Ae2Craft::encode)
+                .decoder(Ae2Craft::decode)
+                .consumerMainThread(Ae2Craft::handle)
+                .add();
         READY = true;
     }
 
@@ -79,6 +84,14 @@ public final class ForgeNetwork {
             channel.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> player),
                     new AvailabilityResponse(new java.util.HashMap<>(counts)));
         }
+    }
+
+    public static boolean sendAe2Craft(String itemId, int amount) {
+        if (!READY || channel == null || itemId == null || itemId.isEmpty() || amount <= 0) {
+            return false;
+        }
+        channel.sendToServer(new Ae2Craft(itemId, Math.min(amount, 1_000_000)));
+        return true;
     }
 
     public static void sendTakeRequest(String itemId, int count) {
@@ -238,6 +251,30 @@ public final class ForgeNetwork {
         static void handle(ServerCraftResult result, Supplier<NetworkEvent.Context> supplier) {
             NetworkEvent.Context context = supplier.get();
             context.enqueueWork(() -> cn.furina.recipetree.craft.ServerCraftStatus.accept(result.made(), result.done()));
+            context.setPacketHandled(true);
+        }
+    }
+
+    /** Client -> server: ask the ME network to craft this item. */
+    public record Ae2Craft(String itemId, int amount) {
+
+        void encode(FriendlyByteBuf buffer) {
+            buffer.writeUtf(itemId);
+            buffer.writeVarInt(amount);
+        }
+
+        static Ae2Craft decode(FriendlyByteBuf buffer) {
+            return new Ae2Craft(buffer.readUtf(), buffer.readVarInt());
+        }
+
+        static void handle(Ae2Craft request, Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
+            context.enqueueWork(() -> {
+                ServerPlayer player = context.getSender();
+                if (player != null) {
+                    cn.furina.recipetree.compat.Ae2CraftingCompat.request(player, request.itemId(), request.amount());
+                }
+            });
             context.setPacketHandled(true);
         }
     }

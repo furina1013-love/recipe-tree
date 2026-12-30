@@ -44,6 +44,11 @@ public interface Platform {
     /** Ask the server to pull {@code count} of the given item out of nearby containers. */
     void requestTakeItems(String itemId, int count);
 
+    /** Asks the server to hand this item to the ME network for auto-crafting. */
+    default boolean requestAe2Craft(String itemId, int amount) {
+        return false;
+    }
+
     /** Bulk variant: one packet for many items. */
     default void requestTakeItems(java.util.Map<String, Integer> items) {
         items.forEach(this::requestTakeItems);

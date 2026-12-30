@@ -83,6 +83,11 @@ public final class ForgePlatform implements Platform {
     }
 
     @Override
+    public boolean requestAe2Craft(String itemId, int amount) {
+        return ForgeNetwork.sendAe2Craft(itemId, amount);
+    }
+
+    @Override
     public void requestTakeItems(String itemId, int count) {
         ForgeNetwork.sendTakeRequest(itemId, count);
     }

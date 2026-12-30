@@ -373,6 +373,9 @@ public final class CraftExecutor {
      * Learns which inputs survived the craft (templates, molds) and only clears the grid when
      * something consumable is left in it.
      */
+    /** How often an ingredient stayed in the grid after a craft (a catalyst needs 2). */
+    private static final Map<String, Integer> CATALYST_SEEN = new HashMap<>();
+
     private static void clearFinished(Station station, AbstractContainerMenu menu) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null) {
@@ -389,8 +392,16 @@ public final class CraftExecutor {
             boolean isInput = job != null && job.ref() != null && job.ref().inputs.stream()
                     .anyMatch(input -> input.options.stream().anyMatch(option -> option.id.equals(id)));
             if (isInput) {
-                TreeClient.get().store().markCatalyst(id);
-                cn.furina.recipetree.debug.DebugLog.log("catalyst learned " + id);
+                // One craft is not enough: a grid that still holds the input can also mean
+                // the recipe took less than we placed, and a material must not be lost that way
+                int seen = CATALYST_SEEN.merge(id, 1, Integer::sum);
+                if (seen >= 2 && !TreeClient.get().store().isCatalyst(id)) {
+                    TreeClient.get().store().markCatalyst(id);
+                    TreeClient.get().save();
+                    cn.furina.recipetree.debug.DebugLog.log("catalyst learned " + id);
+                }
+            } else {
+                CATALYST_SEEN.remove(id);
             }
             if (!TreeClient.get().store().isCatalyst(id)) {
                 onlyCatalysts = false;
@@ -420,7 +431,6 @@ public final class CraftExecutor {
         pendingOutput = null;
         snapshot.clear();
         resultWarmup = 0;
-        yieldTicks = 8;
         int produced = job == null ? 1 : Math.max(1, job.ref().outputCount);
         if (job != null && job.count() > produced) {
             QUEUE.pollFirst();
@@ -437,6 +447,7 @@ public final class CraftExecutor {
         }
         cooldown = 4;
         if (QUEUE.isEmpty()) {
+            yieldTicks = 8;
             TreeClient.feedback("recipetree.msg.done", done == null ? "" : nameOf(done));
         }
     }
@@ -533,6 +544,7 @@ public final class CraftExecutor {
         strictResult = false;
         yieldTicks = 0;
         yieldRecipeId = null;
+        CATALYST_SEEN.clear();
     }
 
     private static String nameOf(String itemId) {
