@@ -38,6 +38,8 @@ public final class CraftExecutor {
     private static int resultWarmup;
     private static Job pendingJob;
     private static Station pendingStation;
+    /** The menu the running craft was transferred into; never take output from any other. */
+    private static AbstractContainerMenu pendingMenu;
     private static boolean strictResult;
     private static int jobTransfers;
     private static int completed;
@@ -99,6 +101,7 @@ public final class CraftExecutor {
 
     public static void clearQueue() {
         QUEUE.clear();
+        clearTransient();
         jobTransfers = 0;
         completed = 0;
         deferred = 0;
@@ -148,8 +151,11 @@ public final class CraftExecutor {
         }
 
         if (pendingOutput != null) {
-            if (!(minecraft.screen instanceof AbstractContainerScreen<?> screen)) {
-                clearTransient();
+            if (!(minecraft.screen instanceof AbstractContainerScreen<?> screen)
+                    || screen.getMenu() != pendingMenu) {
+                // the container we transferred into is gone (closed, or another one opened):
+                // never touch a different menu, just drop that one job and keep the queue
+                skipJob();
                 return;
             }
             if (resultWarmup > 0) {
@@ -241,6 +247,7 @@ public final class CraftExecutor {
                     + (station == null ? " station=none" : " station=" + station.kind));
             pendingJob = job;
             pendingStation = station;
+            pendingMenu = menu;
             strictResult = station != null && "generic".equals(station.kind);
             TreeClient.feedback("recipetree.msg.crafting", nameOf(job.itemId()), QUEUE.size());
             snapshot = before;
@@ -415,6 +422,7 @@ public final class CraftExecutor {
     private static void clearTransient() {
         pendingJob = null;
         pendingStation = null;
+        pendingMenu = null;
         pendingOutput = null;
         snapshot.clear();
         resultWarmup = 0;
@@ -428,13 +436,18 @@ public final class CraftExecutor {
         Job job = pendingJob;
         finishedJob = job;
         pendingJob = null;
+        pendingMenu = null;
         pendingOutput = null;
         snapshot.clear();
         resultWarmup = 0;
         int produced = job == null ? 1 : Math.max(1, job.ref().outputCount);
-        if (job != null && job.count() > produced) {
+        // while the craft ran, another request for the same item may have been merged into
+        // the head: use that count so the extra request is not lost
+        int queued = !QUEUE.isEmpty() && job != null && QUEUE.peekFirst().itemId().equals(job.itemId())
+                ? QUEUE.peekFirst().count() : (job == null ? 0 : job.count());
+        if (job != null && queued > produced) {
             QUEUE.pollFirst();
-            QUEUE.addFirst(new Job(job.itemId(), job.count() - produced, job.ref(), job.targets()));
+            QUEUE.addFirst(new Job(job.itemId(), queued - produced, job.ref(), job.targets()));
             cooldown = 4;
             return;
         }
@@ -457,6 +470,7 @@ public final class CraftExecutor {
         Job job = pendingJob;
         pendingJob = null;
         pendingStation = null;
+        pendingMenu = null;
         pendingOutput = null;
         snapshot.clear();
         resultWarmup = 0;
@@ -521,6 +535,7 @@ public final class CraftExecutor {
         jobTransfers = 0;
         pendingJob = null;
         pendingStation = null;
+        pendingMenu = null;
         pendingOutput = null;
         snapshot.clear();
         resultWarmup = 0;
@@ -539,6 +554,7 @@ public final class CraftExecutor {
         resultWarmup = 0;
         pendingJob = null;
         pendingStation = null;
+        pendingMenu = null;
         pendingOutput = null;
         snapshot.clear();
         strictResult = false;

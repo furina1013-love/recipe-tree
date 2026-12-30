@@ -60,7 +60,10 @@ public final class ServerCrafter {
             consumeAll(player, recipe);
             ItemStack out = recipe.getResultItem(player.level().registryAccess()).copy();
             if (!out.isEmpty() && !player.getInventory().add(out)) {
-                player.drop(out, false);
+                ItemStack left = cn.furina.recipetree.platform.Platform.get().stash(player, out);
+                if (!left.isEmpty()) {
+                    player.drop(left, false);
+                }
             }
             done++;
         }

@@ -83,6 +83,11 @@ public final class ForgePlatform implements Platform {
     }
 
     @Override
+    public ItemStack stash(net.minecraft.server.level.ServerPlayer player, ItemStack stack) {
+        return ServerExtraction.stash(player, stack);
+    }
+
+    @Override
     public boolean requestAe2Craft(String itemId, int amount) {
         return ForgeNetwork.sendAe2Craft(itemId, amount);
     }

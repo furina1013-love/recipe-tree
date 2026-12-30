@@ -44,6 +44,11 @@ public interface Platform {
     /** Ask the server to pull {@code count} of the given item out of nearby containers. */
     void requestTakeItems(String itemId, int count);
 
+    /** Tries to put what the inventory could not take into nearby containers; returns the rest. */
+    default ItemStack stash(net.minecraft.server.level.ServerPlayer player, ItemStack stack) {
+        return stack;
+    }
+
     /** Asks the server to hand this item to the ME network for auto-crafting. */
     default boolean requestAe2Craft(String itemId, int amount) {
         return false;

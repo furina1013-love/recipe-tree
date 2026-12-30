@@ -79,6 +79,11 @@ public final class NeoPlatform implements Platform {
     }
 
     @Override
+    public ItemStack stash(net.minecraft.server.level.ServerPlayer player, ItemStack stack) {
+        return ServerExtraction.stash(player, stack);
+    }
+
+    @Override
     public boolean requestAe2Craft(String itemId, int amount) {
         return NeoNetwork.sendAe2Craft(itemId, amount);
     }

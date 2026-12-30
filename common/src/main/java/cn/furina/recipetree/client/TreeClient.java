@@ -199,8 +199,10 @@ public final class TreeClient {
         target.recipe = recipe;
         target.children.clear();
         target.expanded = false;
+        target.recipeCleared = false;
         if (target.target != null) {
             store.setDefaultRecipe(target.target.id, recipe.recipeId);
+            store.unblockRecipe(target.target.id);
         }
         TreePlanner.expand(target, context());
         save();
@@ -476,7 +478,8 @@ public final class TreeClient {
     }
 
     public boolean batchSelected(String treeId) {
-        return batchExcluded.contains(treeId);
+        // the set holds the trees the player unticked, so selected = not excluded
+        return !batchExcluded.contains(treeId);
     }
 
     public void toggleBatch(String treeId) {

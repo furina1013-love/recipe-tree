@@ -50,6 +50,14 @@ public final class ServerExtraction {
         return rest;
     }
 
+    /** Public helper: puts a stack into nearby containers; returns what did not fit. */
+    public static ItemStack stash(ServerPlayer player, ItemStack stack) {
+        if (player == null || stack == null || stack.isEmpty()) {
+            return stack == null ? ItemStack.EMPTY : stack;
+        }
+        return stash(player, stack.copy(), cachedPositions(player, player.blockPosition(), ForgeConfig.TREE.extractRange));
+    }
+
     public static void take(ServerPlayer player, String itemId, int count) {
         takeAll(player, Map.of(itemId, count));
     }

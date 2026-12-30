@@ -134,7 +134,10 @@ public final class SiaHandlers {
 
     private static void give(ServerPlayer player, ItemStack stack) {
         if (!player.getInventory().add(stack)) {
-            player.drop(stack, false);
+            ItemStack left = Platform.get().stash(player, stack);
+            if (!left.isEmpty()) {
+                player.drop(left, false);
+            }
         }
     }
 

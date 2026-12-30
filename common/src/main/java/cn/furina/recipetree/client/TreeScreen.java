@@ -1105,6 +1105,10 @@ public final class TreeScreen extends Screen {
         if (pos == null || pos.node.target == null) {
             return false;
         }
+        if (pos.node != tree.root) {
+            // child amounts are derived from the parent on every expand, so only the root keeps
+            return false;
+        }
         int step = Screen.hasShiftDown() ? 16 : 1;
         int next = Math.max(1, Math.min(9999, pos.node.target.count + (delta > 0 ? step : -step)));
         pos.node.target.count = next;
