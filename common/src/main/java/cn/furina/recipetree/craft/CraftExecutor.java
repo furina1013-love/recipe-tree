@@ -439,11 +439,15 @@ public final class CraftExecutor {
         int produced = job == null ? 1 : Math.max(1, job.ref().outputCount);
         // while the craft ran, another request for the same item may have been merged into
         // the head: use that count so the extra request is not lost
-        int queued = !QUEUE.isEmpty() && job != null && QUEUE.peekFirst().itemId().equals(job.itemId())
-                ? QUEUE.peekFirst().count() : (job == null ? 0 : job.count());
+        boolean sameHead = job != null && !QUEUE.isEmpty()
+                && QUEUE.peekFirst().itemId().equals(job.itemId());
+        int queued = sameHead ? QUEUE.peekFirst().count() : (job == null ? 0 : job.count());
         if (job != null && queued > produced) {
-            QUEUE.pollFirst();
-            QUEUE.addFirst(new Job(job.itemId(), queued - produced, job.ref(), job.targets()));
+            if (sameHead) {
+                QUEUE.pollFirst();
+                QUEUE.addFirst(new Job(job.itemId(), queued - produced, job.ref(), job.targets()));
+            }
+            // no head to replace: the job was cancelled while running, do not bring it back
             cooldown = 4;
             return;
         }
@@ -470,7 +474,7 @@ public final class CraftExecutor {
         pendingOutput = null;
         snapshot.clear();
         resultWarmup = 0;
-        if (!QUEUE.isEmpty()) {
+        if (!QUEUE.isEmpty() && (job == null || QUEUE.peekFirst().itemId().equals(job.itemId()))) {
             QUEUE.pollFirst();
         }
         if (job != null) {
@@ -529,13 +533,14 @@ public final class CraftExecutor {
 
     private static void skipJob() {
         jobTransfers = 0;
+        Job job = pendingJob;
         pendingJob = null;
         pendingStation = null;
         pendingMenu = null;
         pendingOutput = null;
         snapshot.clear();
         resultWarmup = 0;
-        if (!QUEUE.isEmpty()) {
+        if (!QUEUE.isEmpty() && (job == null || QUEUE.peekFirst().itemId().equals(job.itemId()))) {
             QUEUE.pollFirst();
         }
         cooldown = 10;
