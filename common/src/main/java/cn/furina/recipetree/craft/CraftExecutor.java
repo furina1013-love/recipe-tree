@@ -451,7 +451,7 @@ public final class CraftExecutor {
             cooldown = 4;
             return;
         }
-        if (!QUEUE.isEmpty()) {
+        if (sameHead) {
             QUEUE.pollFirst();
         }
         if (done != null) {
