@@ -135,7 +135,7 @@ public final class TreeScreen extends Screen {
 
         int sideY = sideTop();
         int sideH = sideHeight();
-        if (!showBatch && settings().showProgress) {
+        if (!showBatch && !showQueue && settings().showProgress) {
             drawProgress(graphics, width - 100, canvasY, 88, 58);
         }
         if (showBatch) {
