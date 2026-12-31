@@ -91,5 +91,10 @@
   "recipetree.info.need": "Need x%s",
   "recipetree.info.crafts": "Craft %s times, %s still missing",
   "recipetree.info.recipe": "Recipe: %s",
-  "recipetree.info.none": "No recipe picked"
+  "recipetree.info.none": "No recipe picked",
+  "recipetree.screen.queue": "Craft queue",
+  "recipetree.screen.queue.hint": "Click a row to cancel it",
+  "recipetree.tip.queue": "Show/hide the craft queue",
+  "recipetree.screen.batch.total": "Total materials (ticked trees)",
+  "recipetree.search.hint": "Search items (Enter = next)"
 }

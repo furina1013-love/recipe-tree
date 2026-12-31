@@ -91,5 +91,10 @@
   "recipetree.info.need": "需要 ×%s",
   "recipetree.info.crafts": "要合成 %s 次，还缺 %s",
   "recipetree.info.recipe": "配方：%s",
-  "recipetree.info.none": "没有选择配方"
+  "recipetree.info.none": "没有选择配方",
+  "recipetree.screen.queue": "合成队列",
+  "recipetree.screen.queue.hint": "点一行取消该条",
+  "recipetree.tip.queue": "显示/隐藏合成队列",
+  "recipetree.screen.batch.total": "选中树的总材料",
+  "recipetree.search.hint": "搜索物品（回车下一个）"
 }

@@ -95,6 +95,29 @@ public final class CraftExecutor {
         QUEUE.addLast(new Job(itemId, Math.max(1, count), ref, targets));
     }
 
+    /** Removes one queued job (the queue panel lets the player cancel a single entry). */
+    public static boolean removeJob(int index) {
+        java.util.List<Job> list = new ArrayList<>(QUEUE);
+        if (index < 0 || index >= list.size()) {
+            return false;
+        }
+        boolean head = index == 0;
+        list.remove(index);
+        QUEUE.clear();
+        QUEUE.addAll(list);
+        if (head && pendingOutput != null) {
+            // the running craft lost its queue entry: drop the in-flight state too
+            pendingJob = null;
+            pendingStation = null;
+            pendingMenu = null;
+            pendingOutput = null;
+            snapshot.clear();
+            resultWarmup = 0;
+            jobTransfers = 0;
+        }
+        return true;
+    }
+
     public static List<Job> snapshot() {
         return new ArrayList<>(QUEUE);
     }

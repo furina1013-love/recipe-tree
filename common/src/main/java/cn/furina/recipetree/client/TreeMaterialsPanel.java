@@ -37,6 +37,11 @@ public final class TreeMaterialsPanel {
                 continue;
             }
             int lack = plan.missing.getOrDefault(entry.getKey(), 0);
+            int nearby = cn.furina.recipetree.craft.Availability.fresh()
+                    ? cn.furina.recipetree.craft.Availability.count(entry.getKey()) : 0;
+            if (nearby > 0) {
+                lack = Math.max(0, entry.getValue() - nearby);
+            }
             graphics.fill(x + 3, line - 1, x + 21, line + 17, color);
             graphics.renderItem(stack, x + 4, line);
             String text = lack > 0 ? entry.getValue() + " (-" + lack + ")" : String.valueOf(entry.getValue());
@@ -77,11 +82,15 @@ public final class TreeMaterialsPanel {
             }
             int lack = plan.missing.getOrDefault(entry.getKey(), 0);
             int total = entry.getValue();
-            int have = Math.max(0, total - lack);
-            graphics.fill(cx, cy - 1, cx + 18, cy + 17, lack > 0 ? 0xFFFF8080 : color);
+            int inv = Math.max(0, total - lack);
+            int nearby = cn.furina.recipetree.craft.Availability.fresh()
+                    ? cn.furina.recipetree.craft.Availability.count(entry.getKey()) : 0;
+            int have = Math.min(total, Math.max(inv, nearby));
+            boolean short_ = have < total;
+            graphics.fill(cx, cy - 1, cx + 18, cy + 17, short_ ? 0xFFFF8080 : color);
             graphics.renderItem(stack, cx + 1, cy);
-            String text = lack > 0 ? have + "/" + total : String.valueOf(total);
-            graphics.drawString(font, text, cx + 20, cy + 9, lack > 0 ? 0xFFFF8080 : 0xFF7FE07F, true);
+            String text = short_ ? have + "/" + total : String.valueOf(total);
+            graphics.drawString(font, text, cx + 20, cy + 9, short_ ? 0xFFFF8080 : 0xFF7FE07F, true);
             cx += 20 + font.width(text) + 6;
         }
     }

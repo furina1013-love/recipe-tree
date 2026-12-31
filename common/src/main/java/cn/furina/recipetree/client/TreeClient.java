@@ -93,6 +93,17 @@ public final class TreeClient {
         };
     }
 
+    /** Inventory plus what the server reported in nearby containers (chests, ME network). */
+    public InventoryProbe probeWithStorage() {
+        InventoryProbe base = probe();
+        return itemId -> {
+            int owned = base.count(itemId);
+            int nearby = cn.furina.recipetree.craft.Availability.fresh()
+                    ? cn.furina.recipetree.craft.Availability.count(itemId) : 0;
+            return Math.max(owned, nearby);
+        };
+    }
+
     public static void feedback(String key, Object... args) {
         var player = Minecraft.getInstance().player;
         if (player != null) {
@@ -102,6 +113,13 @@ public final class TreeClient {
 
     public static TreePlanner.Context context() {
         return new TreePlanner.Context(JeiBridge.get(), get().probe(), Platform.get().config(),
+                get().store.settings(), get().store.defaultRecipes, get().store.ingredientChoices,
+                get().store.noRecipe, get().store.catalysts, get().store.yieldRatios());
+    }
+
+    /** Same as {@link #context()} but counts nearby storage as owned (node colours). */
+    public static TreePlanner.Context contextWithStorage() {
+        return new TreePlanner.Context(JeiBridge.get(), get().probeWithStorage(), Platform.get().config(),
                 get().store.settings(), get().store.defaultRecipes, get().store.ingredientChoices,
                 get().store.noRecipe, get().store.catalysts, get().store.yieldRatios());
     }

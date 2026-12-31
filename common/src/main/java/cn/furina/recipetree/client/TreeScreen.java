@@ -32,6 +32,12 @@ public final class TreeScreen extends Screen {
     private int dragStartY;
     private boolean dragging;
     private boolean showBatch;
+    private boolean showQueue;
+    /** Search box state: text, focus, hits and which hit we are on. */
+    private final StringBuilder searchText = new StringBuilder();
+    private boolean searchActive;
+    private final java.util.List<TreeNode> searchHits = new java.util.ArrayList<>();
+    private int searchIndex;
     private TreeLayout.NodePos hovered;
     /** Status of every node, computed once per frame in render(). */
     private java.util.Map<TreeNode, NodeStatus> statuses = java.util.Collections.emptyMap();
@@ -106,7 +112,7 @@ public final class TreeScreen extends Screen {
         cn.furina.recipetree.core.TreePlan plan = null;
         if (tree != null && tree.root != null) {
             plan = cn.furina.recipetree.core.TreePlan.of(tree.root, TreeClient.get().probe());
-            statuses = TreePlanner.statuses(tree.root, TreeClient.context());
+            statuses = TreePlanner.statuses(tree.root, TreeClient.contextWithStorage());
         } else {
             statuses = java.util.Collections.emptyMap();
         }
@@ -134,6 +140,8 @@ public final class TreeScreen extends Screen {
         }
         if (showBatch) {
             drawBatchPanel(graphics, width - 100, sideY, 88, sideH);
+        } else if (showQueue) {
+            drawQueuePanel(graphics, width - 100, sideY, 88, sideH);
         }
         TreeMaterialsPanel.drawStrip(graphics, font, tree == null ? null : tree.root, plan,
                 canvasX, canvasY + canvasH - 40, canvasW, 40, tree == null ? 0xFF4A90D9 : tree.color);
@@ -144,6 +152,7 @@ public final class TreeScreen extends Screen {
         drawTopButtons(graphics, mouseX, mouseY);
         drawSwitches(graphics, mouseX, mouseY);
         drawBottomBar(graphics, mouseX, mouseY);
+        drawSearchBox(graphics);
 
         if (hovered != null && pickingNode == null && hovered.node.target != null) {
             drawNodeInfo(graphics, hovered.node, plan);
@@ -189,14 +198,163 @@ public final class TreeScreen extends Screen {
         }
     }
 
+    /** Pending craft jobs, one row each; clicking a row cancels that job. */
+    private static final int SEARCH_W = 138;
+    private static final int SEARCH_H = 16;
+
+    private int searchX() {
+        return width - SEARCH_W - 8;
+    }
+
+    private int searchY() {
+        return height - 24;
+    }
+
+    private void drawSearchBox(GuiGraphics graphics) {
+        int x = searchX();
+        int y = searchY();
+        graphics.fill(x, y, x + SEARCH_W, y + SEARCH_H, searchActive ? 0xFF2A3348 : 0xFF1C2130);
+        graphics.fill(x, y, x + SEARCH_W, y + 1, searchActive ? 0xFF00E5FF : 0xFF3A3A4A);
+        boolean empty = searchText.length() == 0;
+        String text = empty ? Component.translatable("recipetree.search.hint").getString() : searchText.toString();
+        int textW = SEARCH_W - 12;
+        String shown = trim(text, textW);
+        graphics.drawString(font, shown, x + 4, y + 4, empty ? 0xFF808080 : 0xFFFFFFFF, false);
+        if (searchActive && (System.currentTimeMillis() / 500) % 2 == 0) {
+            int cw = font.width(shown);
+            graphics.fill(x + 5 + cw, y + 3, x + 6 + cw, y + 13, 0xFFFFFFFF);
+        }
+        if (!searchHits.isEmpty()) {
+            String count = (searchIndex + 1) + "/" + searchHits.size();
+            graphics.drawString(font, count, x + SEARCH_W - font.width(count) - 4, y + 4, 0xFF00E5FF, false);
+        }
+    }
+
+    /** Recomputes the hit list after the search text changed. */
+    private void updateSearch() {
+        searchHits.clear();
+        searchIndex = 0;
+        String query = searchText.toString().trim().toLowerCase(java.util.Locale.ROOT);
+        if (query.isEmpty() || tree == null || tree.root == null) {
+            return;
+        }
+        collectMatches(tree.root, query, new java.util.HashSet<>());
+        if (!searchHits.isEmpty()) {
+            focusHit(0);
+        }
+    }
+
+    private void collectMatches(TreeNode node, String query, java.util.Set<TreeNode> seen) {
+        if (node == null || !seen.add(node)) {
+            return;
+        }
+        if (node.target != null) {
+            String name = node.target.displayName().toLowerCase(java.util.Locale.ROOT);
+            if (name.contains(query) || node.target.id.toLowerCase(java.util.Locale.ROOT).contains(query)) {
+                searchHits.add(node);
+            }
+        }
+        for (TreeNode child : node.children) {
+            collectMatches(child, query, seen);
+        }
+    }
+
+    /** Selects a hit and pans the canvas so it is centred. */
+    private void focusHit(int index) {
+        if (searchHits.isEmpty()) {
+            return;
+        }
+        searchIndex = ((index % searchHits.size()) + searchHits.size()) % searchHits.size();
+        TreeNode node = searchHits.get(searchIndex);
+        TreeSelection.select(tree, node);
+        int canvasH = height - (TAB_H + 16) - 58;
+        for (TreeLayout.NodePos pos : layout.nodes) {
+            if (pos.node == node) {
+                panX = layout.width / 2 - pos.x - TreeLayout.NODE / 2;
+                panY = canvasH / 2 - pos.y - TreeLayout.NODE / 2 - 10;
+                break;
+            }
+        }
+    }
+
+    private static final int BATCH_TOTALS_H = 60;
+
+    /** Total materials of every ticked tree, so the player can see whether the batch can run. */
+    private void drawBatchTotals(GuiGraphics graphics, int x, int y, int w, int h) {
+        graphics.fill(x, y, x + w, y + 1, 0xFF3C3C4A);
+        graphics.drawString(font, Component.translatable("recipetree.screen.batch.total"), x + 4, y + 3, 0xFFFFFFFF, false);
+        java.util.Map<String, Integer> total = new java.util.LinkedHashMap<>();
+        java.util.Map<String, Integer> missing = new java.util.LinkedHashMap<>();
+        TreeStore store = TreeClient.get().store();
+        for (CraftTree candidate : store.trees) {
+            if (!TreeClient.get().batchSelected(candidate.id) || candidate.root == null || candidate.root.target == null) {
+                continue;
+            }
+            cn.furina.recipetree.core.TreePlan plan =
+                    cn.furina.recipetree.core.TreePlan.of(candidate.root, TreeClient.get().probe());
+            plan.total.forEach((id, count) -> total.merge(id, count, Integer::sum));
+            plan.missing.forEach((id, count) -> missing.merge(id, count, Integer::sum));
+        }
+        int cx = x + 3;
+        int cy = y + 15;
+        int shown = 0;
+        for (java.util.Map.Entry<String, Integer> entry : total.entrySet()) {
+            if (cy + 16 > y + h || shown >= 12) {
+                break;
+            }
+            ItemStack stack = cn.furina.recipetree.platform.Platform.get().stack(entry.getKey(), 1);
+            if (stack.isEmpty()) {
+                continue;
+            }
+            int lack = missing.getOrDefault(entry.getKey(), 0);
+            graphics.renderItem(stack, cx, cy);
+            String text = String.valueOf(entry.getValue());
+            graphics.drawString(font, text, cx + 18, cy + 4, lack > 0 ? 0xFFFF8080 : 0xFF7FE07F, true);
+            cy += 16;
+            shown++;
+        }
+        if (shown == 0) {
+            graphics.drawString(font, Component.translatable("recipetree.screen.batch.empty"), x + 4, y + 18, 0xFF909090, false);
+        }
+    }
+
+    private void drawQueuePanel(GuiGraphics graphics, int x, int y, int w, int h) {
+        graphics.fill(x, y, x + w, y + h, 0xE0141820);
+        graphics.fill(x, y, x + w, y + 1, 0xFF80E0FF);
+        graphics.drawString(font, Component.translatable("recipetree.screen.queue"), x + 4, y + 4, 0xFFFFFFFF, false);
+        java.util.List<CraftExecutor.Job> jobs = CraftExecutor.snapshot();
+        int line = y + 16;
+        int index = 0;
+        for (CraftExecutor.Job job : jobs) {
+            if (line + 18 > y + h - 16) {
+                break;
+            }
+            boolean running = index == 0 && CraftExecutor.currentItem() != null;
+            graphics.fill(x + 2, line, x + w - 2, line + 17, running ? 0xFF2A3A50 : 0xFF1A2030);
+            ItemStack stack = cn.furina.recipetree.platform.Platform.get().stack(job.itemId(), 1);
+            if (!stack.isEmpty()) {
+                graphics.renderItem(stack, x + 3, line);
+            }
+            String amount = "x" + job.count();
+            graphics.drawString(font, amount, x + w - 6 - font.width(amount), line + 5, 0xFFB0D0FF, false);
+            line += 18;
+            index++;
+        }
+        if (jobs.isEmpty()) {
+            graphics.drawString(font, Component.translatable("recipetree.progress.idle"), x + 4, y + 18, 0xFF909090, false);
+        }
+        graphics.drawString(font, Component.translatable("recipetree.screen.queue.hint"), x + 4, y + h - 12, 0xFF808080, false);
+    }
+
     private void drawBatchPanel(GuiGraphics graphics, int x, int y, int w, int h) {
         graphics.fill(x, y, x + w, y + h, 0xE0141820);
         graphics.fill(x, y, x + w, y + 1, 0xFFFFC107);
         graphics.drawString(font, Component.translatable("recipetree.screen.batch"), x + 4, y + 4, 0xFFFFFFFF, false);
         var store = TreeClient.get().store();
         int line = y + 16;
+        int listBottom = y + h - 52 - BATCH_TOTALS_H;
         for (CraftTree candidate : store.trees) {
-            if (line + 20 > y + h - 52) {
+            if (line + 20 > listBottom) {
                 break;
             }
             boolean selected = TreeClient.get().batchSelected(candidate.id);
@@ -214,6 +372,7 @@ public final class TreeScreen extends Screen {
         if (store.trees.isEmpty()) {
             graphics.drawString(font, Component.translatable("recipetree.screen.batch.empty"), x + 4, y + 18, 0xFF909090, false);
         }
+        drawBatchTotals(graphics, x, y + h - 52 - BATCH_TOTALS_H, w, BATCH_TOTALS_H);
         int allY = y + h - 34;
         graphics.fill(x + 2, allY, x + w / 2 - 1, allY + 13, 0xFF2A2A3A);
         graphics.drawString(font, Component.translatable("recipetree.screen.batch.all"), x + 4, allY + 3, 0xFFFFFFFF, false);
@@ -252,13 +411,13 @@ public final class TreeScreen extends Screen {
     /** Top of the right column; the progress panel only takes space when it is visible. */
     private int sideTop() {
         int canvasY = TAB_H + 16;
-        return showBatch || !settings().showProgress ? canvasY : canvasY + 60;
+        return showBatch || showQueue || !settings().showProgress ? canvasY : canvasY + 60;
     }
 
     private int sideHeight() {
         int canvasY = TAB_H + 16;
         int canvasH = height - canvasY - 58;
-        return showBatch || !settings().showProgress ? canvasH : canvasH - 60;
+        return showBatch || showQueue || !settings().showProgress ? canvasH : canvasH - 60;
     }
 
     private static final int TOP_BTN = 16;
@@ -269,6 +428,11 @@ public final class TreeScreen extends Screen {
         int by = 6;
         int sx = bx - TOP_BTN - 4;
         int qx = sx - TOP_BTN - 4;
+        int ux = qx - TOP_BTN - 4;
+        boolean hoverQueue = mouseX >= ux && mouseX < ux + TOP_BTN && mouseY >= by && mouseY < by + TOP_BTN;
+        graphics.fill(ux, by, ux + TOP_BTN, by + TOP_BTN, hoverQueue ? 0xFF3B4A66 : 0xFF1C2130);
+        graphics.fill(ux, by, ux + TOP_BTN, by + 1, showQueue ? 0xFF80E0FF : 0xFF3A3A4A);
+        graphics.drawString(font, "Q", ux + 6, by + 4, 0xFFFFFFFF, false);
         boolean hoverPause = mouseX >= qx && mouseX < qx + TOP_BTN && mouseY >= by && mouseY < by + TOP_BTN;
         boolean paused = CraftExecutor.paused();
         graphics.fill(qx, by, qx + TOP_BTN, by + TOP_BTN, hoverPause ? 0xFF3B4A66 : 0xFF1C2130);
@@ -289,7 +453,9 @@ public final class TreeScreen extends Screen {
         graphics.fill(cx, by, cx + TOP_BTN, by + TOP_BTN, hoverCancel ? 0xFF663030 : 0xFF1C2130);
         graphics.fill(cx, by, cx + TOP_BTN, by + 1, busy ? 0xFFFF8080 : 0xFF3A3A4A);
         graphics.drawString(font, "X", cx + 6, by + 4, busy ? 0xFFFFB0B0 : 0xFF808080, false);
-        if (hoverPause) {
+        if (hoverQueue) {
+            graphics.renderTooltip(font, Component.translatable("recipetree.tip.queue"), ux, by + TOP_BTN + 4);
+        } else if (hoverPause) {
             graphics.renderTooltip(font, Component.translatable(paused ? "recipetree.tip.resume" : "recipetree.tip.pause"), qx, by + TOP_BTN + 4);
         } else if (hoverServer) {
             graphics.renderTooltip(font, Component.translatable("recipetree.tip.server"), sx, by + TOP_BTN + 4);
@@ -336,6 +502,14 @@ public final class TreeScreen extends Screen {
         int by = 6;
         int sx = bx - TOP_BTN - 4;
         int qx = sx - TOP_BTN - 4;
+        int ux = qx - TOP_BTN - 4;
+        if (mouseX >= ux && mouseX < ux + TOP_BTN && mouseY >= by && mouseY < by + TOP_BTN) {
+            showQueue = !showQueue;
+            if (showQueue) {
+                showBatch = false;
+            }
+            return true;
+        }
         if (mouseX >= qx && mouseX < qx + TOP_BTN && mouseY >= by && mouseY < by + TOP_BTN) {
             CraftExecutor.setPaused(!CraftExecutor.paused());
             return true;
@@ -469,6 +643,9 @@ public final class TreeScreen extends Screen {
         int x = originX + pos.x;
         int y = originY + pos.y;
         int frame = statusColor(pos.node);
+        if (!searchHits.isEmpty() && searchHits.contains(pos.node)) {
+            graphics.fill(x - 3, y - 3, x + TreeLayout.NODE + 3, y + TreeLayout.NODE + 3, 0xFF00E5FF);
+        }
         if (!selected && branch.contains(pos.node)) {
             graphics.fill(x - 2, y - 2, x + TreeLayout.NODE + 2, y + TreeLayout.NODE + 2, 0xFFF0C040);
         }
@@ -610,6 +787,14 @@ public final class TreeScreen extends Screen {
         if (button == 0 && clickTopButtons(mouseX, mouseY)) {
             return true;
         }
+        if (button == 0 && mouseX >= searchX() && mouseX < searchX() + SEARCH_W
+                && mouseY >= searchY() && mouseY < searchY() + SEARCH_H) {
+            searchActive = true;
+            return true;
+        }
+        if (searchActive) {
+            searchActive = false;
+        }
         TreeStore store = TreeClient.get().store();
         CraftTree clickedTab = null;
         boolean closeTab = false;
@@ -698,6 +883,9 @@ public final class TreeScreen extends Screen {
             }
             if (mouseX >= 66 && mouseX < 66 + BUTTON_W) {
                 showBatch = !showBatch;
+                if (showBatch) {
+                    showQueue = false;
+                }
                 return true;
             }
             if (mouseX >= 120 && mouseX < 120 + BUTTON_W) {
@@ -717,11 +905,26 @@ public final class TreeScreen extends Screen {
 
         int sideY = sideTop();
         int sideH = sideHeight();
+        if (showQueue && mouseX >= width - 100 && mouseX < width - 12 && mouseY >= sideY && mouseY < sideY + sideH) {
+            int line = sideY + 16;
+            int count = CraftExecutor.snapshot().size();
+            for (int i = 0; i < count; i++) {
+                if (line + 18 > sideY + sideH - 16) {
+                    break;
+                }
+                if (mouseY >= line && mouseY < line + 18) {
+                    CraftExecutor.removeJob(i);
+                    return true;
+                }
+                line += 18;
+            }
+            return true;
+        }
         if (showBatch && mouseX >= width - 100 && mouseX < width - 12 && mouseY >= sideY && mouseY < sideY + sideH) {
             int px = width - 100;
             int line = sideY + 16;
             for (CraftTree candidate : store.trees) {
-                if (line + 20 > sideY + sideH - 52) {
+                if (line + 20 > sideY + sideH - 52 - BATCH_TOTALS_H) {
                     break;
                 }
                 if (mouseY >= line && mouseY < line + 20) {
@@ -1216,7 +1419,33 @@ public final class TreeScreen extends Screen {
     }
 
     @Override
+    public boolean charTyped(char codePoint, int modifiers) {
+        if (searchActive && codePoint >= 32) {
+            searchText.append(codePoint);
+            updateSearch();
+            return true;
+        }
+        return super.charTyped(codePoint, modifiers);
+    }
+
+    @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (searchActive && (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE)) {
+            searchActive = false;
+            return true;
+        }
+        if (searchActive && (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER
+                || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER)) {
+            focusHit(searchIndex + 1);
+            return true;
+        }
+        if (searchActive && keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_BACKSPACE) {
+            if (searchText.length() > 0) {
+                searchText.deleteCharAt(searchText.length() - 1);
+                updateSearch();
+            }
+            return true;
+        }
         if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_Z && Screen.hasControlDown()) {
             if (TreeClient.get().undo()) {
                 tree = TreeClient.get().activeTree();
