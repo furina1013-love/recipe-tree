@@ -76,9 +76,11 @@ public final class TreeMaterialsPanel {
                 continue;
             }
             int lack = plan.missing.getOrDefault(entry.getKey(), 0);
+            int total = entry.getValue();
+            int have = Math.max(0, total - lack);
             graphics.fill(cx, cy - 1, cx + 18, cy + 17, lack > 0 ? 0xFFFF8080 : color);
             graphics.renderItem(stack, cx + 1, cy);
-            String text = String.valueOf(entry.getValue());
+            String text = lack > 0 ? have + "/" + total : String.valueOf(total);
             graphics.drawString(font, text, cx + 20, cy + 9, lack > 0 ? 0xFFFF8080 : 0xFF7FE07F, true);
             cx += 20 + font.width(text) + 6;
         }

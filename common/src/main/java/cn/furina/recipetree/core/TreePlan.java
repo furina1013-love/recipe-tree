@@ -76,6 +76,9 @@ public final class TreePlan {
             crafts.put(node, 0);
             return;
         }
+        if (node.recipe != null && node.recipe.requiresMachine) {
+            blockers.put(node.target.id, "machine");
+        }
         double output = Math.max(1.0, node.recipe.effectiveOutput());
         int count = Math.max(1, (int) Math.ceil(left / output));
         crafts.put(node, count);

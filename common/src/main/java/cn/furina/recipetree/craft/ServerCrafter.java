@@ -58,6 +58,7 @@ public final class ServerCrafter {
                 break;
             }
             consumeAll(player, recipe);
+            giveRemainders(player, recipe);
             ItemStack out = recipe.getResultItem(player.level().registryAccess()).copy();
             if (!out.isEmpty() && !player.getInventory().add(out)) {
                 ItemStack left = cn.furina.recipetree.platform.Platform.get().stash(player, out);
@@ -69,6 +70,33 @@ public final class ServerCrafter {
         }
         cn.furina.recipetree.debug.DebugLog.log("server craft done " + done + "/" + times);
         return done;
+    }
+
+    /** Empty buckets / bottles the recipe hands back after consuming an ingredient. */
+    private static void giveRemainders(ServerPlayer player, CraftingRecipe recipe) {
+        for (Ingredient ingredient : recipe.getIngredients()) {
+            if (ingredient.isEmpty()) {
+                continue;
+            }
+            ItemStack sample = ingredient.getItems().length > 0 ? ingredient.getItems()[0] : ItemStack.EMPTY;
+            if (sample.isEmpty()) {
+                continue;
+            }
+            String id = cn.furina.recipetree.platform.Platform.get().craftingRemainderId(sample);
+            if (id == null || id.isEmpty()) {
+                continue;
+            }
+            ItemStack remainder = cn.furina.recipetree.platform.Platform.get().stack(id, 1);
+            if (remainder.isEmpty()) {
+                continue;
+            }
+            if (!player.getInventory().add(remainder)) {
+                ItemStack left = cn.furina.recipetree.platform.Platform.get().stash(player, remainder);
+                if (!left.isEmpty()) {
+                    player.drop(left, false);
+                }
+            }
+        }
     }
 
     private static boolean hasAll(ServerPlayer player, CraftingRecipe recipe) {

@@ -30,6 +30,8 @@ public final class TreeClient {
     private final java.util.Set<String> batchExcluded = new java.util.HashSet<>();
     /** Snapshots of the active tree, newest first (Ctrl+Z). */
     private final java.util.Deque<String> undoStack = new java.util.ArrayDeque<>();
+    /** States removed by undo, newest first (Ctrl+Y). */
+    private final java.util.Deque<String> redoStack = new java.util.ArrayDeque<>();
 
     private TreeClient() {
     }
@@ -294,6 +296,7 @@ public final class TreeClient {
             return;
         }
         undoStack.push(json);
+        redoStack.clear();
         while (undoStack.size() > 24) {
             undoStack.removeLast();
         }
@@ -305,11 +308,20 @@ public final class TreeClient {
 
     /** Puts the previous version of the active tree back. */
     public boolean undo() {
+        return step(undoStack, redoStack);
+    }
+
+    /** Re-applies what the last undo took away. */
+    public boolean redo() {
+        return step(redoStack, undoStack);
+    }
+
+    private boolean step(java.util.Deque<String> from, java.util.Deque<String> to) {
         CraftTree current = activeTree();
-        if (current == null || undoStack.isEmpty()) {
+        if (current == null || from.isEmpty()) {
             return false;
         }
-        CraftTree restored = TreeJson.fromJson(undoStack.pop(), CraftTree.class);
+        CraftTree restored = TreeJson.fromJson(from.pop(), CraftTree.class);
         if (restored == null || restored.root == null) {
             return false;
         }
@@ -317,6 +329,13 @@ public final class TreeClient {
         int index = store.trees.indexOf(current);
         if (index < 0) {
             return false;
+        }
+        String previous = TreeJson.toJson(current);
+        if (previous != null) {
+            to.push(previous);
+            while (to.size() > 24) {
+                to.removeLast();
+            }
         }
         store.trees.set(index, restored);
         store.activeId = restored.id;
@@ -409,8 +428,13 @@ public final class TreeClient {
         tree.root.target.count = wanted;
         cn.furina.recipetree.core.TreePlanner.expand(tree.root, context());
         int allowed = fitBatches(tree.root, wanted);
+        if (allowed <= 0) {
+            tree.root.target.count = wanted;
+            feedback("recipetree.msg.partial", 0, wanted);
+            return;
+        }
         if (allowed < wanted) {
-            tree.root.target.count = Math.max(1, allowed);
+            tree.root.target.count = allowed;
             cn.furina.recipetree.core.TreePlanner.expand(tree.root, context());
             feedback("recipetree.msg.partial", allowed, wanted);
         }

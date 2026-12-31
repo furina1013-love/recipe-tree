@@ -150,6 +150,9 @@ public final class JeiBridge implements RecipeQuery {
         }
         RecipeRef ref = new RecipeRef();
         ref.typeId = category.getRecipeType().getUid().toString();
+        // only crafting-table-like categories can be filled through the JEI transfer handler;
+        // smelting / smithing / machine recipes need the player to use the block
+        ref.requiresMachine = !ref.typeId.contains("crafting");
         ResourceLocation name = category.getRegistryName(recipe);
         ref.recipeId = name == null ? "" : name.toString();
         ref.label = category.getTitle().getString();

@@ -31,7 +31,6 @@ public final class TreeScreen extends Screen {
     private int dragStartX;
     private int dragStartY;
     private boolean dragging;
-    private boolean showMaterials = true;
     private boolean showBatch;
     private TreeLayout.NodePos hovered;
     /** Status of every node, computed once per frame in render(). */
@@ -147,6 +146,7 @@ public final class TreeScreen extends Screen {
         drawBottomBar(graphics, mouseX, mouseY);
 
         if (hovered != null && pickingNode == null && hovered.node.target != null) {
+            drawNodeInfo(graphics, hovered.node, plan);
             graphics.renderTooltip(font, hovered.node.target.stack(1), mouseX, mouseY);
             String[] hints = {"recipetree.hint.left", "recipetree.hint.shift", "recipetree.hint.ctrl",
                     "recipetree.hint.middle", "recipetree.hint.right", "recipetree.hint.shift_right"};
@@ -158,6 +158,34 @@ public final class TreeScreen extends Screen {
         }
         if (pickingNode != null) {
             drawPicker(graphics, mouseX, mouseY);
+        }
+    }
+
+    /** Small readout under the hints: what this node needs and how much of it is already covered. */
+    private void drawNodeInfo(GuiGraphics graphics, TreeNode node, cn.furina.recipetree.core.TreePlan plan) {
+        if (node == null || node.target == null) {
+            return;
+        }
+        java.util.List<String> lines = new java.util.ArrayList<>();
+        lines.add(node.target.displayName());
+        lines.add(Component.translatable("recipetree.info.need", node.target.count).getString());
+        int crafts = plan == null ? 0 : plan.crafts.getOrDefault(node, 0);
+        int left = plan == null ? 0 : plan.remaining.getOrDefault(node, 0);
+        lines.add(Component.translatable("recipetree.info.crafts", crafts, left).getString());
+        lines.add(node.hasRecipe()
+                ? Component.translatable("recipetree.info.recipe", node.recipe.label).getString()
+                : Component.translatable("recipetree.info.none").getString());
+        int x = 12;
+        int y = TAB_H + 22 + 6 * 10 + 4;
+        int w = 0;
+        for (String line : lines) {
+            w = Math.max(w, font.width(line));
+        }
+        graphics.fill(x - 3, y - 3, x + w + 3, y + lines.size() * 10 + 1, 0xC0101018);
+        int ly = y;
+        for (String line : lines) {
+            graphics.drawString(font, line, x, ly, 0xFFD0D0E0, false);
+            ly += 10;
         }
     }
 
@@ -935,7 +963,6 @@ public final class TreeScreen extends Screen {
         if (button == 2) {
             CraftExecutor.enqueue(pos.node);
             showBatch = true;
-            showMaterials = false;
             return;
         }
         if (button == 1) {
@@ -1197,6 +1224,16 @@ public final class TreeScreen extends Screen {
                 TreeClient.feedback("recipetree.msg.undone");
             } else {
                 TreeClient.feedback("recipetree.msg.no_undo");
+            }
+            return true;
+        }
+        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_Y && Screen.hasControlDown()) {
+            if (TreeClient.get().redo()) {
+                tree = TreeClient.get().activeTree();
+                rebuild();
+                TreeClient.feedback("recipetree.msg.redone");
+            } else {
+                TreeClient.feedback("recipetree.msg.no_redo");
             }
             return true;
         }
