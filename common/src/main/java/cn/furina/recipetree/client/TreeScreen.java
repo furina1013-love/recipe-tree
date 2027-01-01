@@ -958,6 +958,14 @@ public final class TreeScreen extends Screen {
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
+    /** Inventory plus what the server last reported in nearby containers / ME storage. */
+    private static int haveOf(String itemId) {
+        int own = TreeClient.get().probe().count(itemId);
+        int nearby = cn.furina.recipetree.craft.Availability.fresh()
+                ? cn.furina.recipetree.craft.Availability.count(itemId) : 0;
+        return Math.max(own, nearby);
+    }
+
     /** Reduces the root amount when the produced items would not fit in the inventory. */
     private void fitInventory(TreeNode root) {
         var player = net.minecraft.client.Minecraft.getInstance().player;
@@ -1218,14 +1226,13 @@ public final class TreeScreen extends Screen {
         queueMissing(tree.root, new java.util.HashSet<>(), needed);
         java.util.Map<String, Integer> missing = new java.util.LinkedHashMap<>();
         for (java.util.Map.Entry<String, Integer> entry : needed.entrySet()) {
-            int lack = entry.getValue() - TreeClient.get().probe().count(entry.getKey());
-            // items that exist in nearby storage are pulled, not missing
-            lack -= cn.furina.recipetree.craft.Availability.count(entry.getKey());
+            int lack = entry.getValue() - haveOf(entry.getKey());
             if (lack > 0) {
                 missing.put(entry.getKey(), lack);
             }
         }
         if (!missing.isEmpty()) {
+            missing.forEach((id, count) -> MaterialRequester.request(id, count));
             TreeClient.get().scheduleMissingCheck(missing);
         }
         cn.furina.recipetree.core.TreePlan plan =
@@ -1273,15 +1280,14 @@ public final class TreeScreen extends Screen {
         java.util.Map<String, Integer> missingItems = new java.util.LinkedHashMap<>();
         int stillMissing = 0;
         for (java.util.Map.Entry<String, Integer> entry : needed.entrySet()) {
-            int missing = entry.getValue() - TreeClient.get().probe().count(entry.getKey());
-            missing -= cn.furina.recipetree.craft.Availability.count(entry.getKey());
+            int missing = entry.getValue() - haveOf(entry.getKey());
             if (missing > 0) {
                 missingItems.put(entry.getKey(), missing);
                 stillMissing++;
             }
         }
         if (!missingItems.isEmpty()) {
-            cn.furina.recipetree.platform.Platform.get().requestTakeItems(missingItems);
+            missingItems.forEach((id, count) -> cn.furina.recipetree.craft.MaterialRequester.request(id, count));
             TreeClient.get().scheduleMissingCheck(missingItems);
         }
         if (stillMissing > 0) {
@@ -1299,7 +1305,7 @@ public final class TreeScreen extends Screen {
             return;
         }
         cn.furina.recipetree.core.TreePlan plan = cn.furina.recipetree.core.TreePlan.of(root, TreeClient.get().probe());
-        for (java.util.Map.Entry<String, Integer> entry : plan.missing.entrySet()) {
+        for (java.util.Map.Entry<String, Integer> entry : plan.total.entrySet()) {
             needed.merge(entry.getKey(), entry.getValue(), Integer::sum);
         }
         for (TreeNode node : plan.order) {

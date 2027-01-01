@@ -291,7 +291,7 @@ public final class TreeClient {
             }
         }
         if (!missingItems.isEmpty()) {
-            Platform.get().requestTakeItems(missingItems);
+            missingItems.forEach((id, count) -> cn.furina.recipetree.craft.MaterialRequester.request(id, count));
             scheduleMissingCheck(missingItems);
         }
         int missingTypes = missingItems.size();
@@ -499,7 +499,7 @@ public final class TreeClient {
         cn.furina.recipetree.core.TreePlan plan =
                 cn.furina.recipetree.core.TreePlan.of(node, probe());
         if (!plan.missing.isEmpty()) {
-            Platform.get().requestTakeItems(new java.util.LinkedHashMap<>(plan.missing));
+            plan.missing.forEach((id, count) -> cn.furina.recipetree.craft.MaterialRequester.request(id, count));
             scheduleMissingCheck(plan.missing);
         }
         for (cn.furina.recipetree.core.TreeNode craft : plan.order) {

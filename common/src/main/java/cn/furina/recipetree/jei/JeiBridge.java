@@ -290,9 +290,12 @@ public final class JeiBridge implements RecipeQuery {
         if (handler.isEmpty()) {
             return false;
         }
+        // maxItems = false: JEI must place exactly one recipe set.
+        // With true it loops removeOneSetOfItemsFromInventory and fills the grid with as
+        // many sets as the inventory allows; the packet then shifts out every result at once.
         IRecipeTransferError error = handler.get().transferRecipe(
                 menu, resolved.recipe, resolved.layout.getRecipeSlotsView(),
-                Minecraft.getInstance().player, true, doTransfer);
+                Minecraft.getInstance().player, false, doTransfer);
         return error == null;
     }
 
