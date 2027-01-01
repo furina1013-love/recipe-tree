@@ -96,5 +96,6 @@
   "recipetree.screen.queue.hint": "Click a row to cancel it",
   "recipetree.tip.queue": "Show/hide the craft queue",
   "recipetree.screen.batch.total": "Total materials (ticked trees)",
-  "recipetree.search.hint": "Search items (Enter = next)"
+  "recipetree.search.hint": "Search items (Enter = next)",
+  "recipetree.msg.server_missing": "Server crafting: out of ingredients, skipped that step"
 }

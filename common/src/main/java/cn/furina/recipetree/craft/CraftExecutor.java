@@ -130,6 +130,11 @@ public final class CraftExecutor {
         deferred = 0;
         paused = false;
         MANUAL.clear();
+        if (serverMode) {
+            // also stop whatever the server is crafting for us right now
+            serverMode = false;
+            Platform.get().cancelServerCraft();
+        }
     }
 
     public static boolean busy() {

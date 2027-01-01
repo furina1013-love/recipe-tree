@@ -37,6 +37,14 @@ public interface Platform {
         return false;
     }
 
+    /** Server -> client: progress of the server-side crafting job (made so far, finished?). */
+    default void sendServerCraftResult(net.minecraft.server.level.ServerPlayer player, int made, boolean done) {
+    }
+
+    /** Client -> server: stop the server-side crafting job. */
+    default void cancelServerCraft() {
+    }
+
     /** Ask the server how many of these items exist in nearby storage. */
     default void requestAvailability(java.util.Set<String> itemIds) {
     }

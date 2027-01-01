@@ -88,6 +88,16 @@ public final class ForgePlatform implements Platform {
     }
 
     @Override
+    public void sendServerCraftResult(net.minecraft.server.level.ServerPlayer player, int made, boolean done) {
+        ForgeNetwork.sendServerCraftResult(player, made, done);
+    }
+
+    @Override
+    public void cancelServerCraft() {
+        ForgeNetwork.cancelServerCraft();
+    }
+
+    @Override
     public boolean requestAe2Craft(String itemId, int amount) {
         return ForgeNetwork.sendAe2Craft(itemId, amount);
     }

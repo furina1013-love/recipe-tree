@@ -444,6 +444,13 @@ public final class TreeClient {
         }
         int wanted = Math.max(1, store.buildCount(tree.id));
         tree.root.target.count = wanted;
+        if (Platform.get().hasServerChannel()) {
+            int serverSteps = craftOnServer(java.util.List.of(tree));
+            if (serverSteps > 0) {
+                feedback("recipetree.msg.server_sent", serverSteps);
+                return;
+            }
+        }
         cn.furina.recipetree.core.TreePlanner.expand(tree.root, context());
         int allowed = fitBatches(tree.root, wanted);
         if (allowed <= 0) {
@@ -513,6 +520,65 @@ public final class TreeClient {
             int output = Math.max(1, craft.recipe.outputCount);
             cn.furina.recipetree.craft.CraftExecutor.enqueue(craft.target.id, crafts * output, craft.recipe, craft.targets());
         }
+    }
+
+    /**
+     * Sends the craft plan of these trees to the server, which then crafts it step by step on
+     * its own tick with no crafting menu involved. Returns the number of steps sent
+     * (0 when the server cannot take it, so the caller falls back to the menu queue).
+     */
+    public int craftOnServer(java.util.List<CraftTree> trees) {
+        if (trees == null || trees.isEmpty() || !Platform.get().hasServerChannel()) {
+            return 0;
+        }
+        java.util.List<String> ids = new java.util.ArrayList<>();
+        java.util.List<Integer> times = new java.util.ArrayList<>();
+        for (CraftTree tree : trees) {
+            if (tree == null || tree.root == null || tree.root.target == null) {
+                continue;
+            }
+            TreePlanner.expand(tree.root, context());
+            cn.furina.recipetree.core.TreePlan plan =
+                    cn.furina.recipetree.core.TreePlan.of(tree.root, probe());
+            for (TreeNode node : plan.order) {
+                int crafts = plan.crafts.getOrDefault(node, 0);
+                if (crafts <= 0 || node.recipe == null || node.recipe.recipeId == null
+                        || node.recipe.recipeId.isEmpty() || node.recipe.requiresMachine) {
+                    continue;
+                }
+                ids.add(node.recipe.recipeId);
+                times.add(crafts);
+            }
+        }
+        return sendServerCraft(ids, times) ? ids.size() : 0;
+    }
+
+    /** Sends this node's own craft step to the server (limitCrafts <= 0: its whole amount). */
+    public int craftNodeOnServer(TreeNode node, int limitCrafts) {
+        if (node == null || node.target == null || !node.hasRecipe() || !Platform.get().hasServerChannel()) {
+            return 0;
+        }
+        String recipeId = node.recipe.recipeId;
+        if (recipeId == null || recipeId.isEmpty()) {
+            return 0;
+        }
+        int output = Math.max(1, node.recipe.outputCount);
+        int crafts = limitCrafts > 0 ? limitCrafts : Math.max(1, (node.target.count + output - 1) / output);
+        return sendServerCraft(java.util.List.of(recipeId), java.util.List.of(crafts)) ? 1 : 0;
+    }
+
+    private boolean sendServerCraft(java.util.List<String> ids, java.util.List<Integer> times) {
+        if (ids.isEmpty() || !Platform.get().hasServerChannel()) {
+            return false;
+        }
+        // drops the menu queue and cancels a running server job before the new one replaces it
+        cn.furina.recipetree.craft.CraftExecutor.clearQueue();
+        if (!Platform.get().requestServerCraft(ids, times)) {
+            return false;
+        }
+        cn.furina.recipetree.craft.CraftExecutor.setServerMode(true);
+        cn.furina.recipetree.craft.ServerCraftStatus.sent(ids.size());
+        return true;
     }
 
     public void requestOpenActive() {

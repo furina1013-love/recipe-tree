@@ -56,6 +56,18 @@ public final class NeoNetwork {
         return true;
     }
 
+    /** Server -> client: progress of the server-side craft job. */
+    public static void sendServerCraftResult(ServerPlayer player, int made, boolean done) {
+        PacketDistributor.sendToPlayer(player, new ServerCraftResultPayload(made, done));
+    }
+
+    /** Client -> server: stop the running server-side craft job. */
+    public static void cancelServerCraft() {
+        if (net.minecraft.client.Minecraft.getInstance().getConnection() != null) {
+            PacketDistributor.sendToServer(new ServerCraftPayload(new java.util.ArrayList<>(), new java.util.ArrayList<>()));
+        }
+    }
+
     public static void sendAvailabilityRequest(java.util.Set<String> itemIds) {
         if (!itemIds.isEmpty() && net.minecraft.client.Minecraft.getInstance().getConnection() != null) {
             PacketDistributor.sendToServer(new AvailabilityRequestPayload(new java.util.ArrayList<>(itemIds)));
@@ -176,12 +188,11 @@ public final class NeoNetwork {
                 if (!(context.player() instanceof ServerPlayer player)) {
                     return;
                 }
-                int made = 0;
-                for (int i = 0; i < payload.recipeIds().size(); i++) {
-                    int times = payload.times().size() > i ? payload.times().get(i) : 1;
-                    made += cn.furina.recipetree.craft.ServerCrafter.craft(player, payload.recipeIds().get(i), times);
+                if (payload.recipeIds().isEmpty()) {
+                    cn.furina.recipetree.craft.ServerCrafter.cancel(player);
+                } else {
+                    cn.furina.recipetree.craft.ServerCrafter.submit(player, payload.recipeIds(), payload.times());
                 }
-                PacketDistributor.sendToPlayer(player, new ServerCraftResultPayload(made, true));
             });
         }
     }

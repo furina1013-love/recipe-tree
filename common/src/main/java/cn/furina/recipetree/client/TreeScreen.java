@@ -471,30 +471,12 @@ public final class TreeScreen extends Screen {
         if (tree == null || tree.root == null) {
             return;
         }
-        TreePlanner.expand(tree.root, TreeClient.context());
-        cn.furina.recipetree.core.TreePlan plan =
-                cn.furina.recipetree.core.TreePlan.of(tree.root, TreeClient.get().probe());
-        java.util.List<String> ids = new java.util.ArrayList<>();
-        java.util.List<Integer> times = new java.util.ArrayList<>();
-        for (TreeNode node : plan.order) {
-            int crafts = plan.crafts.getOrDefault(node, 0);
-            if (crafts > 0 && node.recipe != null && node.recipe.recipeId != null) {
-                ids.add(node.recipe.recipeId);
-                times.add(crafts);
-            }
-        }
-        if (ids.isEmpty()) {
-            TreeClient.feedback("recipetree.msg.nothing");
-            return;
-        }
-        if (!cn.furina.recipetree.platform.Platform.get().requestServerCraft(ids, times)) {
+        if (!cn.furina.recipetree.platform.Platform.get().hasServerChannel()) {
             TreeClient.feedback("recipetree.msg.no_server");
             return;
         }
-        CraftExecutor.clearQueue();
-        CraftExecutor.setServerMode(true);
-        cn.furina.recipetree.craft.ServerCraftStatus.sent(ids.size());
-        TreeClient.feedback("recipetree.msg.server_sent", ids.size());
+        int steps = TreeClient.get().craftOnServer(java.util.List.of(tree));
+        TreeClient.feedback(steps > 0 ? "recipetree.msg.server_sent" : "recipetree.msg.nothing", steps);
     }
 
     private boolean clickTopButtons(double mouseX, double mouseY) {
@@ -696,6 +678,11 @@ public final class TreeScreen extends Screen {
             return true;
         }
         if (mouseX >= x + 18 && mouseX < x + 34) {
+            int serverSteps = TreeClient.get().craftNodeOnServer(pos.node, 0);
+            if (serverSteps > 0) {
+                TreeClient.feedback("recipetree.msg.server_sent", serverSteps);
+                return true;
+            }
             MaterialRequester.requestFor(pos.node);
             CraftExecutor.enqueue(pos.node);
             TreeClient.feedback("recipetree.msg.queued", displayOf(pos.node));
@@ -717,6 +704,14 @@ public final class TreeScreen extends Screen {
         if (node == null || node.target == null || node.recipe == null) {
             TreeClient.feedback("recipetree.msg.nothing");
             return;
+        }
+        if (cn.furina.recipetree.platform.Platform.get().hasServerChannel()) {
+            int serverSteps = TreeClient.get().craftNodeOnServer(node, 1);
+            if (serverSteps > 0) {
+                TreeClient.feedback("recipetree.msg.server_sent", serverSteps);
+                onClose();
+                return;
+            }
         }
         if (!cn.furina.recipetree.jei.JeiBridge.get().hasTransfer(node.recipe)) {
             TreeClient.feedback("recipetree.msg.no_transfer", displayOf(node));
@@ -1172,6 +1167,11 @@ public final class TreeScreen extends Screen {
             return;
         }
         if (button == 2) {
+            int serverSteps = TreeClient.get().craftNodeOnServer(pos.node, 0);
+            if (serverSteps > 0) {
+                TreeClient.feedback("recipetree.msg.server_sent", serverSteps);
+                return;
+            }
             CraftExecutor.enqueue(pos.node);
             showBatch = true;
             return;
@@ -1198,6 +1198,11 @@ public final class TreeScreen extends Screen {
             return;
         }
         if (button == 0 && Screen.hasControlDown()) {
+            int serverSteps = TreeClient.get().craftNodeOnServer(pos.node, 0);
+            if (serverSteps > 0) {
+                TreeClient.feedback("recipetree.msg.server_sent", serverSteps);
+                return;
+            }
             MaterialRequester.requestFor(pos.node);
             CraftExecutor.enqueue(pos.node);
             TreeClient.feedback("recipetree.msg.queued", displayOf(pos.node));
@@ -1215,6 +1220,14 @@ public final class TreeScreen extends Screen {
             TreeClient.feedback("recipetree.msg.nothing");
             onClose();
             return;
+        }
+        if (cn.furina.recipetree.platform.Platform.get().hasServerChannel()) {
+            int serverSteps = TreeClient.get().craftOnServer(java.util.List.of(tree));
+            if (serverSteps > 0) {
+                TreeClient.feedback("recipetree.msg.server_sent", serverSteps);
+                onClose();
+                return;
+            }
         }
         int before = CraftExecutor.pendingCount();
         if (TreeClient.get().probe().hasAny(tree.root.targets(), tree.root.target.count)) {
@@ -1265,6 +1278,25 @@ public final class TreeScreen extends Screen {
     private void startBatch() {
         TreeStore store = TreeClient.get().store();
         cn.furina.recipetree.debug.DebugLog.log("startBatch trees=" + store.trees.size());
+        if (cn.furina.recipetree.platform.Platform.get().hasServerChannel()) {
+            java.util.List<CraftTree> picked = new java.util.ArrayList<>();
+            for (CraftTree candidate : store.trees) {
+                if (!TreeClient.get().batchSelected(candidate.id) || candidate.root == null
+                        || candidate.root.target == null) {
+                    continue;
+                }
+                candidate.root.target.count = store.buildCount(candidate.id);
+                picked.add(candidate);
+            }
+            int serverSteps = TreeClient.get().craftOnServer(picked);
+            if (serverSteps > 0) {
+                TreeClient.get().save();
+                TreeClient.feedback("recipetree.msg.started", picked.size());
+                TreeClient.get().consumeReturnToTree();
+                onClose();
+                return;
+            }
+        }
         int selected = 0;
         java.util.Map<String, Integer> needed = new java.util.LinkedHashMap<>();
         for (CraftTree candidate : store.trees) {

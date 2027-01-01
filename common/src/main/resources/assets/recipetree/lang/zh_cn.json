@@ -96,5 +96,6 @@
   "recipetree.screen.queue.hint": "点一行取消该条",
   "recipetree.tip.queue": "显示/隐藏合成队列",
   "recipetree.screen.batch.total": "选中树的总材料",
-  "recipetree.search.hint": "搜索物品（回车下一个）"
+  "recipetree.search.hint": "搜索物品（回车下一个）",
+  "recipetree.msg.server_missing": "服务端合成：材料不足，已跳过这一步"
 }

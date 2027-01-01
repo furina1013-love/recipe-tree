@@ -73,6 +73,21 @@ public final class ForgeNetwork {
         return true;
     }
 
+    /** Server -> client: progress of the server-side craft job. */
+    public static void sendServerCraftResult(ServerPlayer player, int made, boolean done) {
+        if (READY && channel != null) {
+            channel.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> player),
+                    new ServerCraftResult(made, done));
+        }
+    }
+
+    /** Client -> server: stop the running server-side craft job. */
+    public static void cancelServerCraft() {
+        if (READY && channel != null) {
+            channel.sendToServer(new ServerCraftRequest(new java.util.ArrayList<>(), new java.util.ArrayList<>()));
+        }
+    }
+
     public static void sendAvailabilityRequest(java.util.Set<String> itemIds) {
         if (READY && channel != null && !itemIds.isEmpty()) {
             channel.sendToServer(new AvailabilityRequest(new java.util.ArrayList<>(itemIds)));
@@ -222,14 +237,10 @@ public final class ForgeNetwork {
                 if (player == null) {
                     return;
                 }
-                int made = 0;
-                for (int i = 0; i < request.recipeIds().size(); i++) {
-                    int times = request.times().size() > i ? request.times().get(i) : 1;
-                    made += cn.furina.recipetree.craft.ServerCrafter.craft(player, request.recipeIds().get(i), times);
-                }
-                if (channel != null) {
-                    channel.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> player),
-                            new ServerCraftResult(made, true));
+                if (request.recipeIds().isEmpty()) {
+                    cn.furina.recipetree.craft.ServerCrafter.cancel(player);
+                } else {
+                    cn.furina.recipetree.craft.ServerCrafter.submit(player, request.recipeIds(), request.times());
                 }
             });
             context.setPacketHandled(true);
