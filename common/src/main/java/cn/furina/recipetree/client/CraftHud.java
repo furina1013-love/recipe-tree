@@ -20,7 +20,8 @@ public final class CraftHud {
         if (minecraft.player == null || minecraft.options.hideGui) {
             return;
         }
-        boolean server = CraftExecutor.serverMode();
+        // after the job finished the panel only stays in the tree screen, not over the game
+        boolean server = CraftExecutor.serverMode() && !ServerCraftStatus.finished();
         int pending = CraftExecutor.pendingCount();
         if (!server && pending == 0 && CraftExecutor.currentItem() == null) {
             return;
